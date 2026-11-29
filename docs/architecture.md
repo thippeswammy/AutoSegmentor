@@ -1,80 +1,69 @@
 # Architecture
 
-AutoSegmentor is a desktop app, not a script: a PyQt5 annotation window drives a background
-engine that wraps two ML models — [SAM2](https://github.com/facebookresearch/segment-anything-2)
-for mask propagation and [CoTracker3](https://github.com/facebookresearch/co-tracker) for
-keypoint tracking — and a separate downstream tool turns the verified result into a
-YOLO-ready training set. This page walks through how those pieces actually talk to each
-other, end to end, on version 3.0.0.
+AutoSegmentor is a modular desktop application: a PyQt5 annotation studio drives an asynchronous background engine wrapping **[SAM2](https://github.com/facebookresearch/segment-anything-2)** (temporal mask propagation) and **[CoTracker3](https://github.com/facebookresearch/co-tracker)** (learned keypoint tracking), while a decoupled downstream toolchain (`DatasetManager/`) converts verified outputs into YOLO-ready training datasets. This page documents the end-to-end architecture as of **v3.0.1**.
 
 ---
 
 ## End-to-End Call Flow
 
-```
+```text
 run_main.py
   → autosegmentor/tools/main_app.py :: start_application()
-      → (interactive)  ui/SetupDialog.py :: SetupDialog            — user picks video + config
-      → (--demo <name>) tools/demo_registry.py :: resolve_demo()   — loads demo/<name>_session_state.json
+      → (interactive)   ui/SetupDialog.py :: SetupDialog           — user picks video + config
+      → (--demo <name>) tools/demo_registry.py :: resolve_demo()   — loads demo/*_session_state.json
     for each video:
-      → pipeline.py :: run_pipeline()
+      → autosegmentor/pipeline.py :: run_pipeline()
           → core/AutoSegmentorEngine.py :: AutoSegmentorEngine(...)
               builds AppConfig, runs FrameExtractor (video → JPEGs), constructs
               AnnotationManager / MaskProcessor / UserInteractionHandler
           → engine.run()
               → ui/UserInteraction.py :: UserInteractionHandler.start_ui_loop()
                   lazily imports and opens the real PyQt5 UI:
-                  → ui/MainWindow.py :: AnnotationWindow  (modal QDialog)
-                      user places SAM2 prompts, presses "Process Batch" (Enter)
+                  → ui/MainWindow.py :: AnnotationWindow  (modal QDialog hosting QMainWindow docks)
+                      user places SAM2/pose prompts, presses "Process Batch" (Enter)
                       → BatchProcessorThread (background QThread)
-                          → MaskProcessor.generate_mask()       — SAM2 propagation
-                          → AutoSegmentorEngine._track_batch_cotracker()
+                          → FrameHandler.move_and_copy_frames()   — stage batch frames
+                          → MaskProcessor.generate_mask()         — SAM2 mask propagation
+                          → AutoSegmentorEngine._track_batch_inline()
                               → models/Tracking/CoTrackerPredictor.py — CoTracker3 tracking
+                          → AnnotationManager.save_tracked_batch() — continuous JSON persistence
           → (if pose enabled) file_management/PoseExporter.py :: process_masks()
-          → ImageOverlayProcessor / ImageCopier / VideoCreator   — QC overlays, verified
-            copies, reconstructed .mp4 outputs
-      → (user presses Ctrl+E, separately from the above) ui/ExportDialog.py
+          → ImageOverlayProcessor / ImageCopier / VideoCreator    — QC overlays, verified copies, .mp4 outputs
+      → (user presses Ctrl+E, decoupled from pipeline) ui/ExportDialog.py
           → DatasetManager/YolovDatasetManager/DatasetCreator.py :: YoloProcessor
-              — builds the YOLO dataset (detection + segmentation + pose)
+              — exports YOLO detection + instance segmentation + pose dataset
 ```
 
-Two things that are easy to miss from a diagram alone:
-
-- **The PyQt5 UI is not launched directly by `run_main.py` or `pipeline.py`.** It's opened
-  by `UserInteractionHandler.start_ui_loop()` (`ui/UserInteraction.py`), which lazily
-  imports `ui/MainWindow.py::AnnotationWindow` and runs it as a modal dialog. `pipeline.py`
-  only ever talks to `AutoSegmentorEngine`, never to the UI classes directly.
-- **YOLO export is a separate, user-triggered path**, not a pipeline stage. `pipeline.py`
-  never imports anything from `DatasetManager/`. Export only happens when the user presses
-  `Ctrl+E` in the UI, which opens `ExportDialog` and dynamically adds
-  `DatasetManager/YolovDatasetManager` to `sys.path` to import `YoloProcessor`.
+!!! info "Two key architectural boundaries"
+    1. **Lazy UI launch**: `run_main.py` and `pipeline.py` never import PyQt5 directly. `UserInteractionHandler.start_ui_loop()` (`autosegmentor/ui/UserInteraction.py`) lazily imports `AnnotationWindow` and runs it modally.
+    2. **Decoupled YOLO export**: `pipeline.py` never imports `DatasetManager/`. Export only runs when the user triggers `Ctrl+E` (or the sidebar Export button), which opens `ExportDialog` and dynamically loads `DatasetManager/YolovDatasetManager/DatasetCreator.py::YoloProcessor`.
 
 ### Master System Architecture
 
 ```mermaid
 flowchart TD
-    subgraph "User / HITL"
+    subgraph "User / HITL Studio"
         U["User / Annotator"]:::external
-        UI["AnnotationWindow (PyQt5 UI)\n(ui/MainWindow.py)"]:::ui
-        AM["AnnotationManager\nsave/load prompts, keypoints"]:::ui
+        UI["AnnotationWindow (PyQt5 Docks)\n(autosegmentor/ui/MainWindow.py)"]:::ui
+        AM["AnnotationManager\nsave/load prompts & keypoints"]:::ui
         JP[("User Prompts JSON\npoints_labels_*.json")]:::store
     end
 
     subgraph "Orchestration"
         DRIVER["run_main.py"]:::orch
         MAINAPP["main_app.py :: start_application"]:::orch
-        SETUP["SetupDialog.py"]:::ui
+        SETUP["SetupDialog.py (Launchpad)"]:::ui
         REG["demo_registry.py\n--demo CLI"]:::orch
         PIPE["pipeline.py :: run_pipeline"]:::orch
         ENGINE["AutoSegmentorEngine\n(core/AutoSegmentorEngine.py)"]:::orch
-        UIH["UserInteractionHandler\n(ui/UserInteraction.py)\nlaunches the real UI"]:::orch
+        UIH["UserInteractionHandler\n(ui/UserInteraction.py)"]:::orch
         CFG["default_config.yaml /\ndemo/*_session_state.json"]:::doc
         S2CFG["AppConfig\n(models/SAM/AppConfig.py)"]:::ml
     end
 
     subgraph "FileManagement (ETL)"
-        FE["FrameExtractor\nvideo->frames"]:::fm
-        MP["MaskProcessor\nSAM2 propagation, color masks"]:::fm
+        FE["FrameExtractor\nvideo -> frames"]:::fm
+        MP["MaskProcessor\nSAM2 propagation & color masks"]:::fm
         OVL["ImageOverlayProcessor"]:::fm
         CP["ImageCopier"]:::fm
         VC["VideoCreator"]:::fm
@@ -83,14 +72,14 @@ flowchart TD
 
     subgraph "Model Runtime"
         PVT["PreviewThread\n500ms debounce, single-frame SAM2"]:::ml
-        BPT["BatchProcessorThread\n(background QThread)"]:::ml
-        S2LIB["SAM2 (vendored, not a submodule)\nexternal/segment_anything_2/"]:::ml
+        BPT["BatchProcessorThread\nper-stage plan + ETA QThread"]:::ml
+        S2LIB["SAM2 (vendored)\nexternal/segment_anything_2/"]:::ml
         CT["CoTrackerPredictor.py"]:::ml
         CTLIB["CoTracker3 (git submodule)\nexternal/co-tracker/"]:::ml
         GPU{{"PyTorch + CUDA"}}:::gpu
     end
 
-    subgraph "Export (separate, user-triggered)"
+    subgraph "Downstream Export (User-Triggered)"
         EXPD["ExportDialog.py\nCtrl+E"]:::ds
         YDC["YoloProcessor\n(DatasetManager/YolovDatasetManager/DatasetCreator.py)"]:::ds
         YOLO[("YOLO Dataset\ntrain/valid/test + data.yaml")]:::store
@@ -100,7 +89,7 @@ flowchart TD
     UI -->|"save/load"| AM --> JP
     DRIVER --> MAINAPP
     MAINAPP -->|interactive| SETUP
-    MAINAPP -->|"--demo <name>"| REG
+    MAINAPP -->|"--demo name"| REG
     SETUP --> CFG
     REG --> CFG
     CFG --> PIPE
@@ -110,7 +99,7 @@ flowchart TD
     ENGINE --> FE
     ENGINE --> UIH
     UIH -->|"opens"| UI
-    UI -->|"point/skeleton edit, debounced"| PVT
+    UI -->|"debounced edit"| PVT
     UI -->|"Process Batch"| BPT
     PVT -->|"single-frame preview"| MP
     BPT --> MP
@@ -124,178 +113,98 @@ flowchart TD
     PIPE --> OVL --> CP --> VC
     UI -->|"Ctrl+E"| EXPD --> YDC --> YOLO
 
-    classDef orch fill:#1e88e5,stroke:#0d47a1,color:#ffffff,stroke-width:1px
-    classDef ui fill:#43a047,stroke:#1b5e20,color:#ffffff,stroke-width:1px
-    classDef ml fill:#fb8c00,stroke:#e65100,color:#ffffff,stroke-width:1px
-    classDef fm fill:#26a69a,stroke:#004d40,color:#ffffff,stroke-width:1px
-    classDef ds fill:#8e24aa,stroke:#4a148c,color:#ffffff,stroke-width:1px
-    classDef store fill:#90a4ae,stroke:#37474f,color:#0b0f12,stroke-width:1px
-    classDef doc fill:#cfd8dc,stroke:#455a64,color:#0b0f12,stroke-width:1px
-    classDef gpu fill:#6d4c41,stroke:#3e2723,color:#ffffff,stroke-width:1px
-    classDef external fill:#2b2b2b,stroke:#111111,color:#ffffff,stroke-width:1px
-
-    click DRIVER "run_main.py" "Main Entry"
-    click MAINAPP "autosegmentor/tools/main_app.py" "Bootstrap"
-    click REG "autosegmentor/tools/demo_registry.py" "Demo Registry"
-    click PIPE "autosegmentor/pipeline.py" "Pipeline Orchestrator"
-    click ENGINE "autosegmentor/core/AutoSegmentorEngine.py" "Engine Core"
-    click UIH "autosegmentor/ui/UserInteraction.py" "UI Launcher"
-    click AM "autosegmentor/ui/AnnotationManager.py" "Annotation Manager"
-    click UI "autosegmentor/ui/MainWindow.py" "Main UI"
-    click FE "autosegmentor/file_management/FrameExtractor.py" "Frame Extractor"
-    click MP "autosegmentor/file_management/MaskProcessor.py" "Mask Processor"
-    click PTRACK "autosegmentor/file_management/PoseExporter.py" "Pose Exporter"
-    click CT "autosegmentor/models/Tracking/CoTrackerPredictor.py" "CoTracker"
-    click EXPD "autosegmentor/ui/ExportDialog.py" "Export Dialog"
-    click YDC "DatasetManager/YolovDatasetManager/DatasetCreator.py" "Dataset Creator"
-    click S2LIB "https://github.com/facebookresearch/segment-anything-2" "SAM2 GitHub"
-    click CTLIB "https://github.com/facebookresearch/co-tracker" "CoTracker GitHub"
+    classDef orch fill:#4f46e5,stroke:#312e81,color:#ffffff,stroke-width:1px
+    classDef ui fill:#059669,stroke:#064e3b,color:#ffffff,stroke-width:1px
+    classDef ml fill:#d97706,stroke:#78350f,color:#ffffff,stroke-width:1px
+    classDef fm fill:#0891b2,stroke:#164e63,color:#ffffff,stroke-width:1px
+    classDef ds fill:#7c3aed,stroke:#4c1d95,color:#ffffff,stroke-width:1px
+    classDef store fill:#475569,stroke:#1e293b,color:#ffffff,stroke-width:1px
+    classDef doc fill:#334155,stroke:#0f172a,color:#ffffff,stroke-width:1px
+    classDef gpu fill:#b91c1c,stroke:#7f1d1d,color:#ffffff,stroke-width:1px
+    classDef external fill:#1e293b,stroke:#38bdf8,color:#ffffff,stroke-width:2px
 ```
 
 ---
 
-## 1. Package Structure
+## 1. Repository & Package Structure
 
 | Directory | Role |
 | :--- | :--- |
-| `autosegmentor/core/` | `AutoSegmentorEngine.py` — the central orchestrator (subclasses `SAM2Model`); builds `AppConfig`, runs frame extraction, owns `MaskProcessor`/`AnnotationManager`/`UserInteractionHandler`. |
-| `autosegmentor/ui/` | PyQt5 layer: `MainWindow.py` (`AnnotationWindow`), `AnnotationCanvas.py`, `SidePanel.py` (incl. Model Routing widget), `NavigationManager.py` (undo/redo), `SetupDialog.py`, `ExportDialog.py`, `AnnotationManager.py`, `UserInteraction.py` (the actual UI launcher), `UITheme.py`. |
-| `autosegmentor/models/` | ML wrappers: `SAM/SAM2Model.py` + `AppConfig.py`, `Tracking/CoTrackerPredictor.py` + `LKKeypointTracker.py` (optical-flow fallback), `model_info.py` (checkpoint URLs/paths, shared by `install.py`). |
-| `autosegmentor/file_management/` | ETL: `FrameExtractor.py`, `FrameHandler.py`, `MaskProcessor.py`, `ImageOverlayProcessor.py`, `ImageCopier.py`, `VideoCreator.py`, `PoseExporter.py`, `FileManager.py`. |
-| `autosegmentor/tools/` | `main_app.py` (bootstrap), `demo_registry.py` (`--demo` CLI), `export_yolo_pose.py`, `visualize_pose_images.py` / `visualize_pose_video.py`. |
-| `autosegmentor/pipeline.py` | Module-level `run_pipeline()` — orchestrates engine → pose export → overlays → verified copy → video assembly, per video. |
-| `autosegmentor/tests/` | Test suite (pytest / pytest-qt). |
-| `DatasetManager/` | Post-annotation dataset-build suite, invoked separately from the main pipeline — see [§4](#4-downstream-dataset-export-separate-from-the-pipeline). |
-| `external/` | Vendored `segment_anything_2` (plain files, **not** a git submodule) and `co-tracker` (git submodule) — see `external/.gitmodules`. |
-| `demo/` | Bundled demo footage + session-state JSON configs, resolved by `demo_registry.py`. |
+| `autosegmentor/core/` | `AutoSegmentorEngine.py` — central orchestrator subclassing `SAM2Model`; builds `AppConfig`, extracts frames, and coordinates `MaskProcessor`, `AnnotationManager`, and `UserInteractionHandler`. |
+| `autosegmentor/ui/` | PyQt5 Midnight Slate studio: `MainWindow.py` (`AnnotationWindow`), `AnnotationCanvas.py` (zoom/pan + corner magnifier), `SidePanel.py` (`SidePanel`, `ProcessingStagePanel`, `LogPanel`, `ModelRoutingPanel`, `LiveConfigPanel`), `NavigationManager.py` (undo/redo commands), `SetupDialog.py`, `ExportDialog.py`, `AnnotationManager.py`, `UserInteraction.py`, and `UITheme.py`. |
+| `autosegmentor/models/` | ML wrappers: `SAM/SAM2Model.py` + `AppConfig.py`, `Tracking/CoTrackerPredictor.py` (unified checkpoint resolution via `resolve_cotracker_checkpoint()`) + `LKKeypointTracker.py` (optical-flow fallback), and `model_info.py` (checkpoint URLs and `platformdirs` cache resolver). |
+| `autosegmentor/file_management/` | ETL helpers: `FrameExtractor.py`, `FrameHandler.py`, `MaskProcessor.py`, `ImageOverlayProcessor.py`, `ImageCopier.py`, `VideoCreator.py`, `PoseExporter.py`, `FileManager.py`. |
+| `autosegmentor/tools/` | `main_app.py` (bootstrap), `demo_registry.py` (`--demo` discovery), `export_yolo_pose.py`, `visualize_pose_images.py`, `visualize_pose_video.py`. |
+| `autosegmentor/pipeline.py` | Module-level `run_pipeline()` orchestrating engine → pose export → overlays → verified copy → video assembly per video. |
+| `autosegmentor/tests/` | Automated unit, integration, and PyQt5 UI test suites (`pytest`). |
+| `DatasetManager/` | Downstream YOLO export (`YolovDatasetManager/`), offline augmentation (`SyntheticEngine/`), and standalone video utilities (`DatasetHandler/`). |
+| `external/` | Vendored `segment_anything_2` (tracked directly) and `co-tracker` (git submodule). |
+| `demo/` | Bundled demo videos (`demo/videos/`) + dynamic `*_session_state.json` definitions. |
+| `docs/` & `wiki/` | Source for the MkDocs Material GitHub Pages site (`docs/`) and GitHub Wiki pages (`wiki/`). |
 
 ---
 
-## 2. The Async Threading Model
+## 2. Async Threading & Live Progress Model
 
-AutoSegmentor offloads heavy GPU/I-O work from the PyQt5 UI thread using two background
-`QThread`s in `ui/MainWindow.py`:
+Heavy GPU inference and I/O never block the PyQt5 event loop (`autosegmentor/ui/MainWindow.py`):
 
 ### `PreviewThread`
-- **Trigger**: a 500ms debounce timer (`_preview_debounce_timer`) that fires after the
-  user stops navigating frames or after a point/skeleton edit — not on every keystroke, so
-  holding A/D to scroll doesn't spam SAM2 inference.
-- **Operation**: runs a single-frame SAM2 mask preview (`handler.user_prompt_adder_pyqt()`)
-  off the main thread, then emits `preview_ready` → `AnnotationWindow._on_preview_ready`.
-  If another preview is requested while one is already running, it's queued
-  (`_preview_pending`) and re-run immediately after, so the UI always ends up showing the
-  latest state rather than a stale one.
+- **Trigger**: 500 ms debounce timer (`_preview_debounce_timer`) after frame navigation stops or points are edited, preventing inference spam during fast `A`/`D` scrolling.
+- **Behavior**: Executes single-frame SAM2 preview (`handler.user_prompt_adder_pyqt()`) on a worker thread and emits `preview_ready`. If another edit arrives mid-run, `_preview_pending` queues exactly one fresh run so the canvas always converges to the latest clicks.
 
 ### `BatchProcessorThread`
-- **Trigger**: user clicks "Process Batch" (or presses Enter) in `AnnotationWindow`.
-- **Operation**:
-    1. Propagates the current frame's mask across the batch via SAM2
-       (`MaskProcessor.generate_mask`).
-    2. Runs CoTracker3 across the same temporal window
-       (`AutoSegmentorEngine._track_batch_cotracker` → `CoTrackerPredictor`).
-    3. Persists results to disk and signals the UI to update once finished.
+- **Trigger**: Clicking **▶ Process Batch** or pressing `Enter`.
+- **Execution Plan & ETA**: Computes an explicit stage plan (`copy` → `sam2` → `cotracker` → `save`) tailored to the current batch (full batch, SAM-only, CoTracker-only, or mid-batch forward/backward refinement) and emits `plan_ready`, `stage_started`, `frame_progress`, and `stage_finished` to drive `ProcessingStagePanel`'s rolling per-stage ETA display.
 
 ---
 
 ## 3. Scalable Model Routing
 
-A per-point routing feature that lets the user decide, per annotation, whether it feeds
-SAM2, CoTracker3 (pose), or both — useful when a scene needs segmentation on some objects
-and only keypoint tracking on others.
+Per-point routing lets annotators decide whether clicks drive **SAM2**, **CoTracker3**, or **both**:
 
-- UI: `SidePanel`'s `model_routing` widget (`ui/SidePanel.py`), toggled via `Shift+S`
-  (SAM) / `Shift+P` (pose) / `Shift+A` (select all) / `Shift+N` (select none) shortcuts
-  registered in `MainWindow.py`.
-- Wiring: `SidePanel.model_routing.routing_changed` → `MainWindow._on_routing_changed`,
-  which updates `handler.active_target_models`; `_toggle_sam_routing` /
-  `_toggle_pose_routing` flip individual targets. An "auto-shift" mode
-  (`auto_shift_toggled` → `_on_auto_shift_toggled`) can advance routing automatically
-  between prompts.
+- **UI**: `ModelRoutingPanel` in `autosegmentor/ui/SidePanel.py` + shortcuts `Shift+S` (SAM), `Shift+P` (Pose), `Shift+A` (All), `Shift+N` (None), and `Ctrl+Shift+LClick/RClick` for one-off mask-only clicks.
+- **Auto-Shift**: When enabled, automatically increments the active instance ID once all configured pose keypoints for the current object are placed.
 
 ---
 
-## 4. Downstream Dataset Export (separate from the pipeline)
+## 4. Downstream Export & Synthetic Engine
 
-Export is **not** a pipeline stage — it's triggered manually from the UI:
-
-1. User presses `Ctrl+E` (or the sidebar's export button) → `MainWindow._on_export_yolo`
-   opens `ui/ExportDialog.py`.
-2. `ExportDialog` dynamically inserts `DatasetManager/YolovDatasetManager` onto `sys.path`
-   and imports `DatasetCreator.py::YoloProcessor`.
-3. `YoloProcessor` consumes verified images/masks from the workspace, converts masks to
-   normalized polygons, applies augmentation, and writes a `train`/`valid`/`test` +
-   `data.yaml` YOLO dataset covering detection (bbox), instance segmentation, and pose
-   simultaneously.
-
-### `DatasetManager/SyntheticEngine/` — a separate, offline tool
-
-`SyntheticEngine` is **not** invoked by the annotation pipeline or by `ExportDialog`. It's
-a standalone augmentation tool with its own `run.py`, used *after* export to multiply a
-small verified dataset via copy-paste augmentation, simulated occlusions, and synced
-geometric/photometric transforms across images, masks, and keypoints. Run it directly —
-see the [Dataset Manager](dataset-manager.md) page, or
-[`DatasetManager/SyntheticEngine/README.md`](https://github.com/thippeswammy/AutoSegmentor/blob/master/DatasetManager/SyntheticEngine/README.md)
-in the repo.
-
-`DatasetManager/DatasetHandler/` holds lower-level, standalone preprocessing utilities
-(e.g. `Video2images.py`), also independent of the main pipeline.
+1. Press `Ctrl+E` (or click **Export Dataset** in the Annotation dock) → `ExportDialog` dynamically loads `DatasetManager/YolovDatasetManager/DatasetCreator.py::YoloProcessor`.
+2. `YoloProcessor` converts verified color masks and pose coordinates into normalized YOLO labels across **detection (bbox)**, **instance segmentation (polygon)**, and **pose (keypoints + visibility)** with configurable train/val/test splits and Albumentations augmentation.
+3. **`DatasetManager/SyntheticEngine/`** runs independently offline (`run.py`) after export to synthesize large-scale training sets with copy-paste compositing, photometric shifts, lighting, and visibility-aware occlusions. See [Dataset Manager](dataset-manager.md).
 
 ---
 
-## 5. CLI Surface & Demos
+## 5. Output Specifications & Directory Layout
 
-- `python run_main.py` — interactive mode, opens `SetupDialog`.
-- `python run_main.py --version` — prints the version from `autosegmentor/_version.py`.
-- `python run_main.py --demo list` / `--demo` / `--demo <name>` — automated mode.
-  `autosegmentor/tools/demo_registry.py` discovers demos **by scanning
-  `demo/*_session_state.json` on disk** (no hardcoded list): each file's `demo.name` field
-  becomes the CLI name, so adding a new demo is just adding a new session-state JSON — no
-  code change needed. `default_demo_name()` returns `"cat"`.
+- **Frames**: `.jpeg` named `{prefix}{video_number}_{frame_index:05d}.jpeg` (`FrameExtractor`).
+- **Masks**: Color-mapped PNGs supporting up to 10 distinct class/instance colors (`MaskProcessor.binary_mask_2_color_mask`).
+- **Videos**: `.mp4` (`mp4v` codec via `VideoCreator`).
 
----
-
-## 6. Output Specifications
-
-### File formats & naming
-- **Images**: `.jpg`/`.jpeg`, named `{prefix}{video_number}_{frame_index:05d}.jpeg`
-  (`FrameExtractor`).
-- **Masks**: color-mapped PNGs, up to 10 distinguishable instance IDs
-  (`MaskProcessor.binary_mask_2_color_mask`).
-- **Videos**: `.mp4`, `mp4v` codec (`VideoCreator`).
-
-### Directory hierarchy
-- **`workspace/working_dir/<video>/`** (intermediate): `images/`, `render/` (masks),
-  `overlap/` (QC overlays), `temp/` (batch staging).
-- **`workspace/working_dir/<video>/verified/`**: `images/` + `mask/` — the user-verified
-  subset that everything downstream (pose export, video assembly, YOLO export) reads from.
-- **`workspace/outputs/`**: reconstructed `OrgVideo*.mp4` / `MaskVideo*.mp4` /
-  `OverlappedVideo*.mp4`.
-- **`outputs/logs/`**: `autosegmentor.log`.
+```text
+workspace/
+├── VideoInputs/                         # Drop custom input videos here
+├── inputs/
+│   ├── config/
+│   │   ├── default_config.yaml          # Persistent defaults
+│   │   └── session_state.json           # Last Launchpad session
+│   └── UserPrompts/                     # Saved point/keypoint JSONs
+├── working_dir/<video>/
+│   ├── images/                          # Extracted video frames
+│   ├── render/                          # Generated color segmentation masks
+│   ├── overlap/                         # Visual QC mask overlays
+│   ├── temp/                            # Active batch staging
+│   └── verified/
+│       ├── images/                      # Verified frames for export
+│       └── mask/                        # Verified masks for export
+└── outputs/                             # Reconstructed OrgVideo / MaskVideo / OverlappedVideo .mp4
+```
 
 ---
 
-## 7. Key Technical Mechanisms
+## 6. Key Technical Mechanisms
 
-### Bounding-box auto-refinement
-The current SAM2 mask's bounding box is fed back into the model as a new prompt each
-batch — a self-correction loop that improves mask consistency across difficult frames.
-
-### Batch-aware memory management
-Frames are processed in configurable batches (e.g. 24–48) rather than loading an entire
-video into VRAM, so long videos run on consumer-grade hardware.
-
-### Keypoint visibility
-CoTracker3's model outputs a per-keypoint, per-frame `pred_visibility` boolean directly
-(`CoTrackerPredictor.py`) — this is CoTracker's own signal, not something AutoSegmentor
-computes separately. The UI keeps a keypoint's regressed position visible even when
-occluded (so it can be dragged back into place), and lets the user manually override
-visibility via the `SidePanel` keypoint-progress widget (`visibility_toggled` signal,
-`MainWindow.handle_visibility_toggled`). `PoseExporter` writes the resulting visibility
-flags into the exported pose labels.
-
----
-
-## 8. Versioning
-
-`autosegmentor/_version.py` is the single source of truth (`__version__`), exposed via
-`autosegmentor/__init__.py` and printed by `python run_main.py --version`.
+- **Bounding-Box Auto-Refinement**: Feeds the previous SAM2 mask's bounding box forward as an automatic prompt across batches for stronger temporal stability.
+- **Batch-Aware VRAM Management**: Processes long videos in configurable frame windows (default `30`, tunable down to `8–16` for 6–8 GB GPUs).
+- **Keypoint Visibility & Occlusion Tracking**: CoTracker3 outputs per-keypoint `pred_visibility` booleans natively; occluded points remain editable in the UI and can be manually toggled in `KeypointProgressPanel` before `PoseExporter` writes final visibility flags.
+- **Single-Source Versioning**: `autosegmentor/_version.py` defines `__version__`, exposed via `autosegmentor.__version__` and `python run_main.py --version`.

@@ -180,7 +180,12 @@ def _write_config_with_sections(cfg, filepath):
 def _section_card(title, icon=None):
     box = QGroupBox(f"{icon + '  ' if icon else ''}{title}")
     box.setFont(Fonts.header())
-    box.setStyleSheet(f"QGroupBox {{ background-color: {Colors.BG_MID}; border: 1px solid {Colors.BORDER}; border-radius: 12px; margin-top: 20px; padding-top: 24px; }} QGroupBox::title {{ subcontrol-origin: margin; left: 15px; color: {Colors.ACCENT_BLUE}; }}")
+    box.setStyleSheet(
+        f"QGroupBox {{ background-color: {Colors.BG_MID}; border: 1px solid {Colors.BORDER}; "
+        f"border-radius: 10px; margin-top: 18px; padding: 20px 14px 14px 14px; }} "
+        f"QGroupBox::title {{ subcontrol-origin: margin; left: 14px; padding: 0 8px; "
+        f"background-color: {Colors.BG_DARK}; color: {Colors.ACCENT_BLUE}; border-radius: 4px; }}"
+    )
     return box
 
 
@@ -534,11 +539,34 @@ class SetupDialog(QDialog):
         main_layout.setSpacing(0)
 
         # Header
-        header = QFrame(); header.setFixedHeight(70)
-        header.setStyleSheet(f"background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #1a237e, stop:1 #311b92); border-bottom: 1px solid {Colors.BORDER};")
+        from .. import __version__
+        header = QFrame()
+        header.setFixedHeight(74)
+        header.setStyleSheet(
+            f"background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #1e1b4b, stop:0.6 #312e81, stop:1 #0f172a); "
+            f"border-bottom: 1px solid {Colors.BORDER_LIGHT};"
+        )
         hl = QHBoxLayout(header)
-        title = QLabel("  🚀  AUTOSEGMENTOR"); title.setFont(QFont("Segoe UI", 16, QFont.Bold)); title.setStyleSheet("color: white;")
-        hl.addWidget(title); hl.addStretch()
+        hl.setContentsMargins(20, 10, 20, 10)
+        title_col = QVBoxLayout()
+        title_col.setSpacing(2)
+        title = QLabel("AUTOSEGMENTOR")
+        title.setFont(QFont("Segoe UI", 15, QFont.Bold))
+        title.setStyleSheet("color: #ffffff; letter-spacing: 1px;")
+        subtitle = QLabel("SAM2 + CoTracker3 Auto-Labeling Studio")
+        subtitle.setFont(Fonts.small())
+        subtitle.setStyleSheet(f"color: {Colors.TEXT_SECONDARY};")
+        title_col.addWidget(title)
+        title_col.addWidget(subtitle)
+        hl.addLayout(title_col)
+        hl.addStretch()
+        ver_badge = QLabel(f"v{__version__}")
+        ver_badge.setFont(Fonts.mono_small())
+        ver_badge.setStyleSheet(
+            f"background-color: rgba(56, 189, 248, 0.14); color: {Colors.ACCENT_BLUE}; "
+            f"border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 10px; padding: 3px 10px;"
+        )
+        hl.addWidget(ver_badge)
         main_layout.addWidget(header)
 
         # Content area with Sidebar
@@ -558,15 +586,15 @@ class SetupDialog(QDialog):
         main_layout.addWidget(content)
 
         # Footer
-        footer = QFrame(); footer.setFixedHeight(60); footer.setStyleSheet(f"background: {Colors.BG_DARKEST}; border-top: 1px solid {Colors.BORDER};")
-        fl = QHBoxLayout(footer); fl.setContentsMargins(20,0,20,0)
+        footer = QFrame(); footer.setFixedHeight(62); footer.setStyleSheet(f"background: {Colors.BG_DARKEST}; border-top: 1px solid {Colors.BORDER};")
+        fl = QHBoxLayout(footer); fl.setContentsMargins(20,0,20,0); fl.setSpacing(10)
         self._status = QLabel(""); self._status.setStyleSheet(f"color: {Colors.ACCENT_GREEN};")
         fl.addWidget(self._status); fl.addStretch()
         
-        btn_def = QPushButton("Save Defaults"); btn_def.clicked.connect(self._on_save_defaults)
-        btn_can = QPushButton("Cancel"); btn_can.clicked.connect(self.reject)
-        btn_go  = QPushButton("▶  Launch Pipeline"); btn_go.setObjectName("acceptButton"); btn_go.clicked.connect(self._on_start)
-        fl.addWidget(btn_def); fl.addWidget(btn_can); fl.addWidget(btn_go)
+        self.btn_save_defaults = QPushButton("Save Defaults"); self.btn_save_defaults.clicked.connect(self._on_save_defaults)
+        self.btn_cancel = QPushButton("Cancel"); self.btn_cancel.clicked.connect(self.reject)
+        self.btn_start  = QPushButton("▶  Launch Pipeline"); self.btn_start.setObjectName("processBatchButton"); self.btn_start.clicked.connect(self._on_start)
+        fl.addWidget(self.btn_save_defaults); fl.addWidget(self.btn_cancel); fl.addWidget(self.btn_start)
         main_layout.addWidget(footer)
 
     def _collect(self) -> dict:

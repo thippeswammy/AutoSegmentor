@@ -5,20 +5,20 @@ debug: true
 
 input:
   # Base directory for source images
-  images_dir: "F:/RunningProjects/AutoSegmentor/workspace/working_dir/video6/images"
+  images_dir: "./workspace/working_dir/video1/images"
   
   # Directory for color-mapped RGB masks (as produced by render stage)
-  masks_dir: "F:/RunningProjects/AutoSegmentor/workspace/working_dir/video6/render"
+  masks_dir: "./workspace/working_dir/video1/render"
   
   # Path to verified pose labels (contains keypoint coordinates)
-  pose_labels_json: "F:/RunningProjects/AutoSegmentor/workspace/inputs/UserPrompts/points_labels_Img6.json"
+  pose_labels_json: "./workspace/inputs/UserPrompts/points_labels_Img1.json"
   
   # Directory for background images to paste objects onto
-  backgrounds_dir: "F:/RunningProjects/AutoSegmentor/DatasetManager/SyntheticEngine/backgrounds"
+  backgrounds_dir: "./DatasetManager/SyntheticEngine/backgrounds"
 
 output:
   # Base directory for generated datasets
-  dataset_dir: "F:/RunningProjects/AutoSegmentor/DatasetManager/SyntheticEngine/outputs"
+  dataset_dir: "./DatasetManager/SyntheticEngine/outputs"
   
   # Folder name for this run
   folder_name: "pallet_synthetic_test"

@@ -234,7 +234,7 @@ class AnnotationWindow(QDialog):
     def _init_ui(self):
         """Initialize main layout and widgets."""
         from .. import __version__
-        self.setWindowTitle(f"AutoSegmenter Annotation Tool v{__version__}")
+        self.setWindowTitle(f"AutoSegmentor Annotation Tool v{__version__}")
         self.setMinimumSize(1024, 768)
         self.setStyleSheet(DARK_STYLESHEET)
         
@@ -271,7 +271,11 @@ class AnnotationWindow(QDialog):
 
         # Loader label
         self.loader_label = QLabel("Processing...", self.canvas)
-        self.loader_label.setStyleSheet("QLabel { background-color: rgba(0, 0, 0, 180); color: white; font-size: 24px; padding: 20px; border-radius: 10px; }")
+        self.loader_label.setStyleSheet(
+            f"QLabel {{ background-color: rgba(15, 17, 23, 220); color: {Colors.TEXT_BRIGHT}; "
+            f"border: 1px solid {Colors.ACCENT_BLUE}; font-size: 20px; font-weight: bold; "
+            f"padding: 20px; border-radius: 12px; }}"
+        )
         self.loader_label.setAlignment(Qt.AlignCenter)
         self.loader_label.resize(400, 100)
         self.loader_label.move(self.canvas.width() // 2 - 200, self.canvas.height() // 2 - 50)
@@ -515,10 +519,9 @@ class AnnotationWindow(QDialog):
         spacer.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         self.tool_bar.addWidget(spacer)
         
-        self.btn_process_batch = QPushButton("Process Batch")
+        self.btn_process_batch = QPushButton("▶ Process Batch")
         self.btn_process_batch.setObjectName("processBatchButton")
         self.btn_process_batch.clicked.connect(self.process_current_batch)
-        self.btn_process_batch.setStyleSheet("background-color: #2e7d32; color: white; font-weight: bold;")
         self.tool_bar.addWidget(self.btn_process_batch)
         
     def _build_statusbar(self):
@@ -1150,15 +1153,15 @@ class AnnotationWindow(QDialog):
         title.setStyleSheet(f"color: {Colors.ACCENT_BLUE}; padding: 10px;")
         layout.addWidget(title)
 
-        SHORTCUTS = """
+        SHORTCUTS = f"""
 <style>
-  body  { background:#1e1e2e; color:#e0e0e0; font-family:'Segoe UI',sans-serif; font-size:10pt; }
-  table { width:100%; border-collapse:collapse; }
-  th    { background:#2b2b3c; color:#4fc3f7; padding:6px 10px; text-align:left; }
-  td    { padding:5px 10px; border-bottom:1px solid #3d3d5c; }
-  .key  { background:#3b3b4f; color:#ffa726; border-radius:3px;
-           padding:1px 6px; font-family:'Cascadia Code',monospace; font-size:9pt; }
-  .sec  { background:#1a1a2e; color:#66bb6a; font-weight:bold; }
+  body  {{ background:{Colors.BG_DARK}; color:{Colors.TEXT_PRIMARY}; font-family:'Inter','Segoe UI',sans-serif; font-size:9.5pt; }}
+  table {{ width:100%; border-collapse:collapse; }}
+  th    {{ background:{Colors.BG_MID}; color:{Colors.ACCENT_BLUE}; padding:7px 10px; text-align:left; border-bottom:1px solid {Colors.BORDER_LIGHT}; }}
+  td    {{ padding:6px 10px; border-bottom:1px solid {Colors.BORDER}; }}
+  .key  {{ background:{Colors.BG_LIGHT}; color:{Colors.ACCENT_ORANGE}; border:1px solid {Colors.BORDER_LIGHT}; border-radius:4px;
+           padding:1px 6px; font-family:'JetBrains Mono','Cascadia Code',monospace; font-size:8.5pt; }}
+  .sec  {{ background:{Colors.BG_DARKEST}; color:{Colors.ACCENT_GREEN}; font-weight:bold; }}
 </style>
 <table>
   <tr><th>Action</th><th>Key(s)</th></tr>

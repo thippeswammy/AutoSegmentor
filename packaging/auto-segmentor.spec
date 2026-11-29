@@ -1,6 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
 #
-# PyInstaller spec for AutoSegmentor 3.0.0.
+# PyInstaller spec for AutoSegmentor 3.0.1.
 #
 # NOTE: Large ML model checkpoints are intentionally NOT bundled to keep the
 # binary a reasonable size. They are resolved at runtime from

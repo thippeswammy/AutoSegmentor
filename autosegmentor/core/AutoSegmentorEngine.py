@@ -5,7 +5,10 @@ import traceback
 
 import cv2
 import numpy as np
-import pygetwindow as gw
+try:
+    import pygetwindow as gw
+except ImportError:
+    gw = None
 import torch
 
 from ..file_management.FileManager import clear_directory
@@ -18,7 +21,8 @@ from ..ui.AnnotationManager import AnnotationManager
 from ..ui.UserInteraction import UserInteractionHandler
 from ..ui.logger_config import logger
 
-print(torch.cuda.get_device_name(0))
+if torch.cuda.is_available():
+    logger.info(f"CUDA device: {torch.cuda.get_device_name(0)}")
 
 
 class AutoSegmentorEngine(SAM2Model):
@@ -117,11 +121,12 @@ class AutoSegmentorEngine(SAM2Model):
                            self.config.label_colors[self.user_interaction.current_class_label], -1)
             zoom_view = self.user_interaction.show_zoom_view(self.user_interaction.current_frame, x, y)
             cv2.imshow("Zoom View", zoom_view)
-            try:
-                zoom_window = gw.getWindowsWithTitle("Zoom View")[0]
-                zoom_window.activate()
-            except Exception:
-                pass
+            if gw is not None:
+                try:
+                    zoom_window = gw.getWindowsWithTitle("Zoom View")[0]
+                    zoom_window.activate()
+                except Exception:
+                    pass
         elif event == cv2.EVENT_LBUTTONUP:
             self.is_drawing = False
         elif event == cv2.EVENT_RBUTTONDOWN:

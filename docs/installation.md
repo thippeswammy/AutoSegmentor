@@ -4,49 +4,53 @@ Tested on **Windows 11** and **Ubuntu 22.04 / 24.04**.
 
 ## Prerequisites
 
-| | Requirement |
+| Requirement | Recommended Specification |
 | :--- | :--- |
-| Python | 3.10+ |
-| GPU | NVIDIA GPU with CUDA 12.x (SAM2/CoTracker are far too slow on CPU alone) |
-| RAM | 16GB+ recommended |
-| Disk | ~20GB (model checkpoints + working directories) |
-| Git | [Git LFS](https://git-lfs.com/) — only needed if you plan to contribute new demo footage |
+| **Python** | 3.10 – 3.12 |
+| **GPU** | NVIDIA GPU with CUDA 12.x *(CPU-only inference works, but is far too slow for real video)* |
+| **RAM** | 16 GB+ |
+| **Disk Space** | ~20 GB *(model checkpoints + extracted working frames)* |
+| **Git LFS** | [git-lfs.com](https://git-lfs.com/) — only needed if pulling or contributing bundled `.mp4` media |
 
-## Quick install from PyPI
+---
 
-For the full annotation engine — SAM2 mask generation **and** CoTracker3 pose tracking —
-without cloning the repo:
+## Quick Install from PyPI
+
+Want just the annotation engine (**SAM2** mask propagation + **CoTracker3** pose tracking) without cloning the repository?
 
 ```bash
 pip install autosegmentor
 ```
 
-Both SAM2 and CoTracker3 are bundled as real packages (no `external/` checkout needed).
-Model checkpoints are never part of the package regardless of install method; download them
-with `python install.py --checkpoints-only` (covered further down), which now defaults to a
-user cache directory rather than a path inside a checkout.
+Both `sam2` and `cotracker` are bundled inside the PyPI distribution — no `external/` checkout is required. Model checkpoints are downloaded separately into a platform-appropriate user cache directory:
 
-The rest of this page — the full git clone workflow — is what you want if you plan to run
-the demos, use the Dataset Manager, the Synthetic Engine, or contribute changes. Bundling
-those into the PyPI package too is planned for a future release.
+```bash
+python install.py --checkpoints-only
+```
 
-## 1. Clone the repository
+!!! note "When to clone the full repo instead"
+    Use the full git clone workflow below if you want the bundled `cat` / `road` demos, the **YOLO Dataset Manager**, the **Synthetic Engine**, or if you plan to contribute code.
 
-Cloning with `--recursive` fetches the vendored CoTracker3 submodule. (SAM2 is vendored
-directly in the repo, not as a submodule.)
+---
+
+## Full Repository Setup (Recommended)
+
+### 1. Clone the repository
+
+Cloning with `--recursive` pulls the vendored `co-tracker` git submodule (SAM2 is vendored directly in the repo):
 
 ```bash
 git clone --recursive https://github.com/thippeswammy/AutoSegmentor.git
 cd AutoSegmentor
 ```
 
-Forgot `--recursive`? Fetch the submodule after the fact:
+Forgot `--recursive`? Initialize the submodule afterward:
 
 ```bash
 git submodule update --init --recursive
 ```
 
-## 2. Create a virtual environment
+### 2. Create a virtual environment
 
 === "Windows (PowerShell)"
 
@@ -62,114 +66,97 @@ git submodule update --init --recursive
     source .venv/bin/activate
     ```
 
-## 3. Run the one-shot setup
+### 3. Run the one-shot installer
 
 ```bash
 python install.py
 ```
 
-This single, cross-platform script — no separate `.bat`/`.sh` files to keep in sync —
-takes care of everything else:
+`install.py` handles the entire cross-platform setup in one pass:
 
-1. Checks your Python version.
-2. Initializes git submodules.
+1. Verifies your Python version.
+2. Initializes git submodules (`external/co-tracker`).
 3. Installs dependencies from `requirements-core.txt`.
-4. Downloads the SAM2 and CoTracker3 model checkpoints.
-5. Runs a GPU/CUDA diagnostic so you know before you launch whether inference will be fast
-   or painfully slow.
+4. Downloads the SAM2 (`sam2_hiera_large.pt`) and CoTracker3 (`scaled_offline.pth`) checkpoints.
+5. Runs a GPU / CUDA diagnostic so you know immediately whether GPU acceleration is active.
 
-Add `--cuda` to also install the optional `flash-attn` speedup — it needs a matching CUDA
-build toolchain, which is more commonly already set up on Linux than on Windows, so treat it
-as optional either way.
-
-Only need part of it? Every step also runs standalone:
+Pass `--cuda` to also build the optional `flash-attn` speedup (requires a matching CUDA build toolchain). Every phase can also run standalone:
 
 ```bash
 python install.py --checkpoints-only            # download missing checkpoints
-python install.py --checkpoints-only --check    # just verify they're present
-python install.py --gpu-check-only              # just the GPU/system diagnostic
+python install.py --checkpoints-only --check    # verify checkpoints exist
+python install.py --gpu-check-only              # run GPU/CUDA diagnostic only
 ```
 
-## 4. Verify
+### 4. Verify your installation
 
 ```bash
 python run_main.py --version     # AutoSegmentor 3.0.1
 python run_main.py --demo list   # cat, road
 ```
 
-If that prints a version and two demo names, you're ready — head to [Demos](demos.md).
+If both commands succeed, jump straight into **[Demos](demos.md)** or the **[User Guide](user-guide.md)**.
 
-## Running on your own video (not a demo)
+---
 
-The bundled demos (`--demo cat` / `--demo road`) are a fixed showcase. For your own
-footage, it's just as simple:
+## Running on Your Own Video (not a demo)
 
-1. Drop your video(s) into `workspace/VideoInputs/`.
-2. Run:
+1. Drop your video file(s) into `workspace/VideoInputs/`.
+2. Launch without `--demo`:
 
-   ```bash
-   python run_main.py
-   ```
+```bash
+python run_main.py
+```
 
-That's it. With no `--demo` flag, this opens the **Setup Dialog** — a full configuration
-window where you pick which video(s) to process, toggle SAM2 mask generation and CoTracker3
-pose tracking on/off, set the run mode (full pipeline / mask-only / pose-only), batch size,
-and pose keypoint classes. Confirm your settings there and the annotation window opens next
-— click points, `Enter` to propagate, `Ctrl+S` to save, `Ctrl+E` to export, same as the
-demos.
+This opens the **Setup Launchpad** (`SetupDialog`), where you choose the video template and range, toggle SAM2 and CoTracker3, configure batch size and FPS, and define custom pose keypoint classes. Confirming opens the Annotation Studio — see the **[User Guide](user-guide.md)** for full controls and shortcuts.
 
-(The Setup Dialog reads/writes `workspace/inputs/config/default_config.yaml` — editing that
-file directly works too, if you'd rather script it than click through the dialog each time.)
+!!! tip "Scriptable config"
+    The Setup Launchpad reads and writes `workspace/inputs/config/default_config.yaml` and `workspace/inputs/config/session_state.json`, so you can also edit those files directly for repeatable batch runs.
 
-## Doing it by hand
+---
 
-Everything `install.py` automates, spelled out, in case you want full control:
+## Manual Setup (Step by Step)
+
+If you prefer full manual control instead of `python install.py`:
 
 ```bash
 python -m pip install --upgrade pip
 pip install -r requirements-core.txt
 ```
 
-SAM2 and CoTracker3 aren't listed in `requirements-core.txt` as separate dependencies —
-both live under `external/` in the checkout. If you just run `python run_main.py` without
-also installing the `autosegmentor` package itself, `run_main.py` adds them to `sys.path`
-at launch and you only need the folders present (the clone step above handles that). If you
-do run `pip install -e .` (see below), they're picked up as real installed packages
-instead — the same `sam2`/`cotracker` packages that ship on PyPI, just sourced from your
-checkout.
+Download the two model checkpoints manually:
 
-Download the two checkpoints manually if you'd rather not run the script:
-
-| Model | File | Source |
+| Model | Filename | Source |
 | :--- | :--- | :--- |
-| SAM2 | `sam2_hiera_large.pt` | [facebookresearch/segment-anything-2](https://github.com/facebookresearch/segment-anything-2) |
-| CoTracker3 | `scaled_offline.pth` | [facebookresearch/co-tracker](https://github.com/facebookresearch/co-tracker) |
+| **SAM2** | `sam2_hiera_large.pt` | [facebookresearch/segment-anything-2](https://github.com/facebookresearch/segment-anything-2) |
+| **CoTracker3** | `scaled_offline.pth` | [facebookresearch/co-tracker](https://github.com/facebookresearch/co-tracker) |
 
-Place them at:
+Place them in:
 
 ```text
 external/segment_anything_2/checkpoints/sam2_hiera_large.pt
 external/co-tracker/checkpoints/scaled_offline.pth
 ```
 
-Optionally install AutoSegmentor as a package for the `autosegmentor` / `autosegmentor-demo`
-console commands:
+Optionally install in editable mode to expose the `autosegmentor` and `autosegmentor-demo` console commands:
 
 ```bash
 pip install -e .
 ```
 
+---
+
 ## Troubleshooting
 
-**Linux: `could not load the Qt platform plugin "xcb"`** — a minimal Ubuntu install is
-missing PyQt5's system dependencies:
+??? warning "Linux: `could not load the Qt platform plugin "xcb"`"
+    Minimal Ubuntu installations are missing PyQt5's XCB system libraries. Install them with:
 
-```bash
-sudo apt-get install libxcb-xinerama0 libxcb-cursor0 libxkbcommon-x11-0
-```
+    ```bash
+    sudo apt-get install libxcb-xinerama0 libxcb-cursor0 libxkbcommon-x11-0
+    ```
 
-**VRAM out of memory** — lower `batch_size` in your config (try 8 or 16).
+??? warning "GPU VRAM out of memory (OOM)"
+    Lower `batch_size` in the Setup Launchpad (**Settings → Batch Size**) or `default_config.yaml` — try `8` or `16` frames per batch on 6–8 GB GPUs.
 
-**Everything runs, but painfully slowly** — check `python install.py --gpu-check-only`
-reports `CUDA available: True`. CPU-only inference works but is not a realistic way to run
-this tool on real footage.
+??? warning "Everything runs, but inference is very slow"
+    Run `python install.py --gpu-check-only` and verify `CUDA available: True`. If PyTorch installed a CPU wheel, reinstall the CUDA wheel listed in `requirements-core.txt`.

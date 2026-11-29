@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="as-grad" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="as-fill" x1="12" y1="12" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.18"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="#0f1117" stroke="url(#as-grad)" stroke-width="2.5"/>
+  <!-- Segmentation polygon mask -->
+  <polygon points="18,22 36,14 50,26 44,46 22,50 14,36" fill="url(#as-fill)" stroke="url(#as-grad)" stroke-width="2.2" stroke-linejoin="round"/>
+  <!-- Skeleton links -->
+  <line x1="25" y1="27" x2="38" y2="24" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+  <line x1="38" y1="24" x2="36" y2="39" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+  <line x1="25" y1="27" x2="26" y2="41" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+  <!-- Keypoint nodes -->
+  <circle cx="25" cy="27" r="3.6" fill="#34d399" stroke="#0f1117" stroke-width="1.5"/>
+  <circle cx="38" cy="24" r="3.6" fill="#fbbf24" stroke="#0f1117" stroke-width="1.5"/>
+  <circle cx="36" cy="39" r="3.6" fill="#38bdf8" stroke="#0f1117" stroke-width="1.5"/>
+  <circle cx="26" cy="41" r="3.6" fill="#a78bfa" stroke="#0f1117" stroke-width="1.5"/>
+</svg>

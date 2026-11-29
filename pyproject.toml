@@ -9,7 +9,7 @@ description = "Auto-labeling ecosystem converting raw video into YOLO-ready data
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "Thippeswamy", email = "thippeswamy636408@gmai.com" }]
+authors = [{ name = "Thippeswamy", email = "thippeswamy636408@gmail.com" }]
 keywords = ["computer-vision", "sam2", "cotracker", "yolo", "segmentation", "pose", "auto-labeling"]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -48,7 +48,9 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://github.com/thippeswammy/AutoSegmentor"
+Documentation = "https://thippeswammy.github.io/AutoSegmentor/"
 Repository = "https://github.com/thippeswammy/AutoSegmentor"
+Changelog = "https://github.com/thippeswammy/AutoSegmentor/blob/master/CHANGELOG.md"
 Issues = "https://github.com/thippeswammy/AutoSegmentor/issues"
 
 [project.optional-dependencies]

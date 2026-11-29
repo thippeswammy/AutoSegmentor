@@ -23,8 +23,8 @@ class TestPipelineImports:
 
     def test_pipeline_importable(self):
         # pipeline.py should be importable without errors
-        import importlib
-        spec = importlib.util.find_spec("utils.pipeline")
+        import importlib.util
+        spec = importlib.util.find_spec("autosegmentor.pipeline")
         assert spec is not None
 
     def test_file_manager_importable(self):

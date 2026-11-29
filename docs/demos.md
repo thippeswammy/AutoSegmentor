@@ -1,77 +1,116 @@
-# Demos
+# Demos & Video Showcase
 
-AutoSegmentor ships with two bundled demos, no configuration required. `cat` runs the full
-pipeline (SAM2 + CoTracker3 + pose export + YOLO export); `road` is a segmentation-only demo
-carried over from earlier versions — see the table below.
+AutoSegmentor ships with two bundled demos that run end to end with zero configuration:
+
+- **`cat` (default)** — Full v3 pipeline: SAM2 mask propagation + CoTracker3 5-keypoint pose tracking + YOLO export.
+- **`road`** — Dashcam segmentation showcase using SAM2 mask propagation only (no pose tracking).
 
 ```bash
 python run_main.py --demo list           # cat, road
-python run_main.py --demo                # default (cat)
+python run_main.py --demo                # launches default demo (cat)
 python run_main.py --demo cat
 python run_main.py --demo road
 ```
 
-## What a full run looks like
+---
 
-<video controls preload="metadata" width="720" poster="https://raw.githubusercontent.com/thippeswammy/AutoSegmentor/master/assets/cat_poster.jpg">
-  <source src="https://media.githubusercontent.com/media/thippeswammy/AutoSegmentor/master/assets/AutoSegmenterCat.mp4" type="video/mp4">
-</video>
+## 1. Cat Demo — Full SAM2 + CoTracker3 Pipeline
 
-This is a real, unedited session on the `cat` demo, start to finish:
+<div class="as-video-frame">
+  <div class="as-video-chrome">
+    <span class="as-video-dots"><span></span><span></span><span></span></span>
+    <span class="as-video-title">python run_main.py --demo cat</span>
+    <span class="as-video-badge">SAM2 + CoTracker3 + YOLO Export</span>
+  </div>
+  <video controls preload="metadata" poster="https://raw.githubusercontent.com/thippeswammy/AutoSegmentor/master/assets/cat_poster.jpg">
+    <source src="https://media.githubusercontent.com/media/thippeswammy/AutoSegmentor/master/assets/AutoSegmenterCat.mp4" type="video/mp4">
+  </video>
+  <div class="as-video-caption">
+    Full-HD (1920&times;1080, 30fps) unedited recording of a real annotation session from first click to YOLO dataset export.
+  </div>
+</div>
 
-1. Launch the annotation tool.
-2. Click 5 foreground + 2 background points on the subject, in the first frame only.
-3. Press **Enter** — SAM2 generates the mask, CoTracker3 starts tracking pose keypoints.
-4. Navigate forward — the mask and skeleton follow the subject automatically. Drag a
-   drifted keypoint back into place if needed; nothing else needs re-annotating.
-5. Process the next batch, keep navigating — tracking continues without new prompts.
-6. `Ctrl+S` to save, `Ctrl+E` to export.
-7. Result: a YOLO dataset (`train` / `valid` / `test` + `data.yaml`) with detection,
-   instance segmentation, and pose labels, all from the same handful of clicks.
+### Step-by-step session walkthrough
 
-## The two bundled demos
+<div class="as-steps">
+  <div class="as-step">
+    <div class="as-step-num">1</div>
+    <h4>Launch &amp; Prompt</h4>
+    <p>Start <code>--demo cat</code> and click 5 foreground + 2 background points on the subject in frame 0 only.</p>
+  </div>
+  <div class="as-step">
+    <div class="as-step-num">2</div>
+    <h4>Propagate Batch 1</h4>
+    <p>Press <code>Enter</code> — SAM2 generates masks while CoTracker3 tracks all 5 pose keypoints across the batch.</p>
+  </div>
+  <div class="as-step">
+    <div class="as-step-num">3</div>
+    <h4>Scrub &amp; Refine</h4>
+    <p>Navigate forward with <code>D</code>/<code>&rarr;</code>. Drag any drifted keypoint with <code>Shift+LClick</code>; process subsequent batches without re-annotating.</p>
+  </div>
+  <div class="as-step">
+    <div class="as-step-num">4</div>
+    <h4>Save &amp; Export</h4>
+    <p>Press <code>Ctrl+S</code> to save and <code>Ctrl+E</code> to export <code>train/valid/test</code> + <code>data.yaml</code> for detection, segmentation, and pose.</p>
+  </div>
+</div>
 
-| Demo | Footage | Shows off |
-| :--- | :--- | :--- |
-| `cat` (default) | Full-HD clip of a cat | Full pipeline: single-subject segmentation + 5-point CoTracker3 pose tracking. |
-| `road` | Dashcam recording | SAM2 segmentation **only** — no pose tracking. Carried over from v1/v2; never updated to the full v3 SAM2+CoTracker pipeline. |
+---
 
-<video controls preload="metadata" width="720" poster="https://raw.githubusercontent.com/thippeswammy/AutoSegmentor/master/assets/road_poster.jpg">
-  <source src="https://media.githubusercontent.com/media/thippeswammy/AutoSegmentor/master/assets/AutoSegmenterRoad.mp4" type="video/mp4">
-</video>
+## 2. Road Demo — SAM2 Multi-Object Segmentation
 
-Each demo is just a session-state JSON file under `demo/` — the app discovers demos by
-scanning that directory, so there's no hardcoded list to update when a new one is added.
+<div class="as-video-frame">
+  <div class="as-video-chrome">
+    <span class="as-video-dots"><span></span><span></span><span></span></span>
+    <span class="as-video-title">python run_main.py --demo road</span>
+    <span class="as-video-badge as-video-badge--amber">SAM2 Mask-Only</span>
+  </div>
+  <video controls preload="metadata" poster="https://raw.githubusercontent.com/thippeswammy/AutoSegmentor/master/assets/road_poster.jpg">
+    <source src="https://media.githubusercontent.com/media/thippeswammy/AutoSegmentor/master/assets/AutoSegmenterRoad.mp4" type="video/mp4">
+  </video>
+  <div class="as-video-caption">
+    Dashcam road footage demonstrating SAM2-only multi-object mask propagation without CoTracker pose tracking.
+  </div>
+</div>
 
-## Running it on your own video
+---
 
-For everyday use on your own footage, skip demos entirely: drop it in
-`workspace/VideoInputs/` and run `python run_main.py` (no `--demo`) — see
-[Running on your own video](installation.md#running-on-your-own-video-not-a-demo) for what
-the Setup Dialog that opens lets you configure.
+## Bundled Demo Comparison
 
-The steps below are for turning your footage into a **named, repeatable demo** instead
-(useful for sharing a fixed showcase, like the bundled `cat`/`road` demos, rather than a
-one-off run):
+| Demo | Footage | SAM2 Masks | CoTracker3 Pose | Highlights |
+| :--- | :--- | :---: | :---: | :--- |
+| `cat` *(default)* | Full-HD cat clip | :white_check_mark: | :white_check_mark: (5 keypoints) | Full end-to-end v3 pipeline: annotation, tracking, drift correction, 3-in-1 YOLO export |
+| `road` | Dashcam recording | :white_check_mark: | :x: | Lightweight SAM2 segmentation-only mode carried over from v1/v2 |
 
-1. Drop your video into `demo/videos/`.
-2. Duplicate an existing `*_session_state.json` in `demo/` and point its
-   `video_inputs.template` at your file.
-3. Edit `pose.classes` to match the keypoints you want tracked (for example, the corners of
-   a box, or the joints of a person).
-4. Give it a unique `demo.name`, then run:
+!!! tip "Dynamic demo discovery"
+    Each demo is defined by a `demo/*_session_state.json` config file. `autosegmentor/tools/demo_registry.py` scans `demo/` automatically — no hardcoded list needs updating when you add a new demo.
 
-   ```bash
-   python run_main.py --demo <your_name>
-   ```
+---
 
-This works for any subject — the classic use case beyond the bundled clips is
-**warehouse and logistics automation**: pallets, forklifts, boxes, or rolls, tracked well
-enough from a handful of clicks to train a custom pose-estimation model without hand-labeling
-thousands of frames.
+## Running on Your Own Video
 
-## Footage licensing
+For everyday labeling on your own footage, skip `--demo` altogether:
 
-Both bundled clips are original project assets — see the
-[repo's demo footage notes](https://github.com/thippeswammy/AutoSegmentor/blob/master/demo/videos/README.md)
-for details.
+1. Place your video(s) into `workspace/VideoInputs/`.
+2. Launch `python run_main.py` — the **Setup Launchpad** opens so you can pick the video range, configure SAM2 / CoTracker3, set batch size, and define custom pose keypoints.
+3. See [Running on your own video](installation.md#running-on-your-own-video-not-a-demo) for full details.
+
+### Creating a Reusable Named Demo
+
+To register your own footage as a repeatable `--demo <name>` showcase:
+
+1. Copy your video into `demo/videos/`.
+2. Duplicate `demo/demo_session_state.json` (e.g. `demo/warehouse_demo_session_state.json`) and point `video_inputs.template` at your video.
+3. Update `models.pose.classes` with your domain keypoints (e.g., pallet corners, forklift forks, robotic arm joints, or person landmarks).
+4. Set a unique `demo.name` and launch:
+
+```bash
+python run_main.py --demo <your_name>
+```
+
+!!! info "Industrial & warehouse automation"
+    Beyond the bundled clips, AutoSegmentor is designed for high-value robotics and warehouse datasets — pallets, forklifts, totes, and industrial equipment — turning a handful of manual clicks into thousands of labeled frames for custom YOLOv8/v11 pose and segmentation models.
+
+## Footage Licensing
+
+Both bundled demo clips are original project assets. See [`demo/videos/README.md`](https://github.com/thippeswammy/AutoSegmentor/blob/master/demo/videos/README.md) and [`assets/README.md`](https://github.com/thippeswammy/AutoSegmentor/blob/master/assets/README.md) for media guidelines and Git LFS embedding notes.

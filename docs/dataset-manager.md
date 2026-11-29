@@ -1,62 +1,65 @@
 # Dataset Manager
 
-Once you've verified annotations in the main app, `DatasetManager/` takes over as a separate,
-downstream toolchain — it's never called automatically by the annotation pipeline itself.
-There are two independent tools here, used one after the other.
+Once annotations are verified in the main studio, `DatasetManager/` turns them into production-ready YOLOv8 / YOLOv11 training datasets. It is intentionally decoupled from the main annotation pipeline and consists of two complementary tools.
 
-## YOLO Dataset Manager
-
-Converts verified images and masks into a YOLOv8/v11-ready dataset. This is what runs when
-you press `Ctrl+E` in the app (via `ExportDialog`), or standalone via
-`DatasetManager/YolovDatasetManager/DatasetCreator.py`.
-
-- **Input**: verified images + masks from `workspace/working_dir/<video>/verified/`.
-- **Mask → polygon**: color-coded segmentation masks become normalized YOLO polygon
-  annotations.
-- **Output formats, all at once**: detection (bbox), instance segmentation, and pose.
-- **Augmentation**: blur, noise, and color jitter (via Albumentations), multiplying each
-  reference frame into several training variants by default.
-- **Splitting**: configurable `train`/`valid`/`test` ratios, plus a generated `data.yaml`
-  ready to hand to `ultralytics`.
-- **Performance**: multithreaded, with optional CUDA acceleration for image transforms.
-
-See the
-[YOLO Dataset Manager README](https://github.com/thippeswammy/AutoSegmentor/blob/master/DatasetManager/YolovDatasetManager/README.md)
-for configuration details.
-
-## Synthetic Engine
-
-A separate, **offline** tool for going beyond what SAM2/CoTracker3 annotated: it multiplies
-a small set of verified reference frames into a much larger, more varied training set. It has
-its own entry point (`run.py` / `debug_sweep.py`) and isn't invoked by the main pipeline or
-by the YOLO exporter — you run it as its own step, after export, when you want more data than
-your source footage alone provides.
-
-- **Copy-paste augmentation**: extracts labeled objects and composites them onto new
-  backgrounds, with alpha-softening and histogram matching so they blend in.
-- **Geometric + photometric transforms**: applied in sync across the image, its mask, and
-  its keypoints, so nothing drifts out of alignment.
-- **Environmental simulation**: lighting changes, shadows, glare.
-- **Occlusion simulation**: randomly occludes parts of an object and automatically updates
-  that object's keypoint visibility flags to match — so occluded synthetic data is labeled
-  correctly, not just visually plausible.
-
-See the
-[Synthetic Engine README](https://github.com/thippeswammy/AutoSegmentor/blob/master/DatasetManager/SyntheticEngine/README.md)
-for the full configuration reference.
-
-## Where this fits
-
-```text
-Annotate & verify (main app)
-        │
-        ▼
-  Ctrl+E → YOLO Dataset Manager  →  train/valid/test + data.yaml
-                                          │
-                                          ▼ (optional, more data)
-                                   Synthetic Engine  →  augmented dataset
+```mermaid
+flowchart LR
+    A["Annotate & Verify\n(AutoSegmentor Studio)"] --> B["Ctrl+E / ExportDialog\nYOLO Dataset Manager"]
+    B --> C["train / valid / test\n+ data.yaml\n(Detect + Seg + Pose)"]
+    C -.->|"Optional scale-up"| D["Synthetic Engine\n(Copy-Paste + Occlusion)"]
+    D -.-> E["Multiplied YOLO Dataset"]
 ```
 
-Both tools are independent of each other and of the annotation pipeline — you can run the
-YOLO exporter without ever touching the Synthetic Engine, and the Synthetic Engine's
-requirements are met by the same project virtual environment (no separate setup).
+---
+
+## 1. YOLO Dataset Manager
+
+Converts verified frames, color masks, and tracked pose coordinates into a structured YOLO dataset. Launch it from inside the studio via ++ctrl+e++ (`ExportDialog`) or run `DatasetManager/YolovDatasetManager/DatasetCreator.py` directly.
+
+<div class="grid cards" markdown>
+
+-   :material-layers-triple: **3 Label Formats Simultaneously**
+
+    ---
+
+    Generates **Object Detection** (bounding boxes), **Instance Segmentation** (normalized polygon contours), and **Pose Estimation** (keypoints + visibility flags) in a single export pass.
+
+-   :material-chart-pie: **Auto-Balanced Splits**
+
+    ---
+
+    Interactive `Train / Validation / Test` percentage split controls that auto-balance to 100%, plus an option to keep Validation & Test sets completely unaugmented.
+
+-   :material-auto-fix: **Built-In Augmentations**
+
+    ---
+
+    Configurable **Color Jitter**, **Gaussian Blur**, **Average Blur**, **Gaussian Noise**, and **Salt & Pepper Noise** powered by Albumentations.
+
+-   :material-speedometer: **Multithreaded Pipeline**
+
+    ---
+
+    Parallelized export with automatic `data.yaml` generation ready to pass straight into `ultralytics`.
+
+</div>
+
+See the [YOLO Dataset Manager README](https://github.com/thippeswammy/AutoSegmentor/blob/master/DatasetManager/YolovDatasetManager/README.md) for standalone CLI configuration.
+
+---
+
+## 2. Synthetic Engine (Offline Data Multiplication)
+
+Need thousands of varied training images from just a small set of verified video frames? `DatasetManager/SyntheticEngine/` is an offline synthesis engine with its own `run.py` and `debug_sweep.py` entry points (configured via `DatasetManager/SyntheticEngine/config/default_config.yaml`).
+
+- **Copy-Paste Compositing**: Extracts segmented objects using your verified SAM2 masks and blends them onto new backgrounds with alpha edge softening and histogram lighting matching.
+- **Synchronized Transforms**: Applies rotation, scaling, flips, shear, and perspective transforms identically across the RGB image, segmentation mask, and pose keypoints so labels stay pixel-aligned.
+- **Environmental Simulation**: Simulates real-world shadows, glare, brightness/contrast shifts, blur, noise, and JPEG compression artifacts.
+- **Visibility-Aware Occlusion**: Places synthetic occluders over objects and automatically updates affected keypoint visibility flags so occluded landmarks are labeled accurately.
+
+```bash
+python DatasetManager/SyntheticEngine/run.py
+```
+
+!!! tip "Shared environment"
+    Synthetic Engine uses the exact same project virtual environment as AutoSegmentor — no separate dependency install is required. Check [`DatasetManager/SyntheticEngine/README.md`](https://github.com/thippeswammy/AutoSegmentor/blob/master/DatasetManager/SyntheticEngine/README.md) for the complete YAML reference.

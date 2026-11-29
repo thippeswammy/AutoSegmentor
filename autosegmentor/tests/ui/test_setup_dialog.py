@@ -41,16 +41,15 @@ def dialog(qapp, tmp_path, monkeypatch):
     fake_session = tmp_path / "session_state.json"
     fake_config  = tmp_path / "default_config.yaml"
 
-    # Write a minimal YAML so SetupDialog can load defaults
+    # Write a minimal nested YAML so SetupDialog can load defaults
     fake_config.write_text(
-        "video_start: 1\nvideo_end: 2\nprefix: Test\nbatch_size: 15\nfps: 24\n"
-        "delete: false\nworking_dir_name: working_dir\n"
-        "video_path_template: ./inputs/VideoInputs/Video{}.mp4\n"
-        "final_video_path: ./outputs\nauto_prompt_encoding: true\nrun_mode: all\n"
-        "sam:\n  enabled: true\n"
-        "pose_estimation:\n  enabled: false\n  tracker: cotracker\n"
-        "  class_id: 1\n  object_id: 1\n  radius: 5\n  keypoints: [p1, p2]\n"
-        "  cotracker:\n    checkpoint: ''\n    window_len: 60\n",
+        "video_inputs:\n  template: ./inputs/VideoInputs/Video{}.mp4\n  start: 1\n  end: 2\n  max_frames: 0\n"
+        "video_outputs:\n  final_path: ./outputs\n  working_dir: working_dir\n  prefix: Test\n  delete_after: false\n"
+        "pipeline:\n  run_mode: all\n  batch_size: 15\n  fps: 24\n  review_from_start: false\n  auto_prompt: true\n"
+        "models:\n  sam:\n    enabled: true\n"
+        "  pose:\n    enabled: false\n    tracker: cotracker\n    radius: 5\n"
+        "    classes:\n      - class_id: 1\n        keypoints: [p1, p2]\n"
+        "    cotracker:\n      checkpoint: ''\n      window_len: 60\n",
         encoding="utf-8"
     )
 
@@ -78,100 +77,103 @@ class TestSetupDialogInit:
         dlg, *_ = dialog
         assert "AutoSegmentor" in dlg.windowTitle()
 
-    def test_two_tabs_exist(self, dialog):
+    def test_three_sidebar_pages_exist(self, dialog):
         dlg, *_ = dialog
-        assert dlg.tabs.count() == 2
+        assert dlg.sidebar.count() == 3
+        assert dlg.stack.count() == 3
 
-    def test_videos_tab_is_first(self, dialog):
+    def test_videos_page_is_first(self, dialog):
         dlg, *_ = dialog
-        assert "Video" in dlg.tabs.tabText(0)
+        assert "Video" in dlg.sidebar.item(0).text()
 
-    def test_settings_tab_is_second(self, dialog):
+    def test_models_page_is_second(self, dialog):
         dlg, *_ = dialog
-        assert "Setting" in dlg.tabs.tabText(1)
+        assert "Model" in dlg.sidebar.item(1).text()
+
+    def test_settings_page_is_third(self, dialog):
+        dlg, *_ = dialog
+        assert "Setting" in dlg.sidebar.item(2).text()
 
 
-# ─── Videos Tab ──────────────────────────────────────────────────────────────
+# ─── Videos Page ──────────────────────────────────────────────────────────────
 
 class TestVideosTab:
 
     def test_video_template_populated(self, dialog):
         dlg, *_ = dialog
-        assert "Video" in dlg.tab_videos.video_template.text()
+        assert "Video" in dlg.page_v.video_template.text()
 
     def test_video_start_default(self, dialog):
         dlg, *_ = dialog
-        assert dlg.tab_videos.video_start.value() == 1
+        assert dlg.page_v.video_start.value() == 1
 
     def test_video_end_default(self, dialog):
         dlg, *_ = dialog
-        assert dlg.tab_videos.video_end.value() == 2
+        assert dlg.page_v.video_end.value() == 2
 
     def test_output_dir_populated(self, dialog):
         dlg, *_ = dialog
-        assert dlg.tab_videos.output_dir.text() != ""
+        assert dlg.page_v.output_dir.text() != ""
 
     def test_auto_delete_default_false(self, dialog):
         dlg, *_ = dialog
-        # default YAML has delete: false
-        assert dlg.tab_videos.auto_delete.isChecked() == False
+        assert dlg.page_v.auto_delete.isChecked() is False
 
     def test_change_video_start(self, dialog):
         dlg, *_ = dialog
-        dlg.tab_videos.video_start.setValue(3)
-        assert dlg.tab_videos.collect()["video_start"] == 3
+        dlg.page_v.video_start.setValue(3)
+        assert dlg.page_v.collect()["video_start"] == 3
 
 
-# ─── Settings Tab ─────────────────────────────────────────────────────────────
+# ─── Models & Settings Pages ──────────────────────────────────────────────────
 
 class TestSettingsTab:
 
     def test_prefix_default(self, dialog):
         dlg, *_ = dialog
-        assert dlg.tab_settings.prefix.text() == "Test"
+        assert dlg.page_s.prefix.text() == "Test"
 
     def test_batch_size_default(self, dialog):
         dlg, *_ = dialog
-        assert dlg.tab_settings.batch_size.value() == 15
+        assert dlg.page_s.batch_size.value() == 15
 
     def test_fps_default(self, dialog):
         dlg, *_ = dialog
-        assert dlg.tab_settings.fps.value() == 24
+        assert dlg.page_s.fps.value() == 24
 
     def test_run_mode_default(self, dialog):
         dlg, *_ = dialog
-        assert dlg.tab_settings.run_mode.currentText() == "all"
+        assert dlg.page_s.run_mode.currentText() == "all"
 
     def test_sam_enabled_default(self, dialog):
         dlg, *_ = dialog
-        assert dlg.tab_settings.sam_enabled.isChecked() == True
+        assert dlg.page_m.sam_enabled.isChecked() is True
 
     def test_cotracker_radio_default(self, dialog):
         dlg, *_ = dialog
-        assert dlg.tab_settings.rb_cotracker.isChecked()
+        assert dlg.page_m.rb_cotracker.isChecked()
 
     def test_lk_radio_switch(self, dialog):
         dlg, *_ = dialog
-        dlg.tab_settings.rb_lk.setChecked(True)
-        data = dlg.tab_settings.collect()
+        dlg.page_m.rb_lk.setChecked(True)
+        data = dlg.page_m.collect()
         assert data["tracker"] == "lk"
-        # reset
-        dlg.tab_settings.rb_cotracker.setChecked(True)
+        dlg.page_m.rb_cotracker.setChecked(True)
 
     def test_pose_disabled_by_default(self, dialog):
         dlg, *_ = dialog
-        assert dlg.tab_settings.pose_enabled.isChecked() == False
+        assert dlg.page_m.pose_enabled.isChecked() is False
 
-    def test_pose_inner_disabled_when_pose_off(self, dialog):
+    def test_pose_inner_hidden_when_pose_off(self, dialog):
         dlg, *_ = dialog
-        dlg.tab_settings.pose_enabled.setChecked(False)
-        assert not dlg.tab_settings._pose_inner.isEnabled()
+        dlg.page_m.pose_enabled.setChecked(False)
+        assert not dlg.page_m._pose_inner.isVisibleTo(dlg.page_m)
 
-    def test_pose_inner_enabled_when_pose_on(self, dialog):
+    def test_pose_inner_visible_when_pose_on(self, dialog):
         dlg, *_ = dialog
-        dlg.tab_settings.pose_enabled.setChecked(True)
-        assert dlg.tab_settings._pose_inner.isEnabled()
-        dlg.tab_settings.pose_enabled.setChecked(False)  # reset
+        dlg.page_m.pose_enabled.setChecked(True)
+        assert dlg.page_m._pose_inner.isVisibleTo(dlg.page_m)
+        dlg.page_m.pose_enabled.setChecked(False)
 
 
 # ─── Keypoints ────────────────────────────────────────────────────────────────
@@ -180,21 +182,20 @@ class TestKeypointList:
 
     def test_keypoints_pre_populated(self, dialog):
         dlg, *_ = dialog
-        # YAML has [p1, p2]
-        assert dlg.tab_settings.kp_list.count() == 2
+        assert dlg.page_m.kp_list.count() == 2
 
     def test_add_keypoint(self, dialog):
         dlg, *_ = dialog
-        before = dlg.tab_settings.kp_list.count()
-        dlg.tab_settings._add_keypoint()
-        assert dlg.tab_settings.kp_list.count() == before + 1
+        before = dlg.page_m.kp_list.count()
+        dlg.page_m._add_kp()
+        assert dlg.page_m.kp_list.count() == before + 1
 
     def test_del_keypoint(self, dialog):
         dlg, *_ = dialog
-        dlg.tab_settings.kp_list.setCurrentRow(0)
-        before = dlg.tab_settings.kp_list.count()
-        dlg.tab_settings._del_keypoint()
-        assert dlg.tab_settings.kp_list.count() == before - 1
+        dlg.page_m.kp_list.setCurrentRow(0)
+        before = dlg.page_m.kp_list.count()
+        dlg.page_m._del_kp()
+        assert dlg.page_m.kp_list.count() == before - 1
 
 
 # ─── get_config() ─────────────────────────────────────────────────────────────
@@ -206,31 +207,22 @@ class TestGetConfig:
         cfg = dlg.get_config()
         assert isinstance(cfg, dict)
 
-    def test_required_pipeline_keys_present(self, dialog):
+    def test_required_pipeline_sections_present(self, dialog):
         dlg, *_ = dialog
         cfg = dlg.get_config()
-        required = [
-            "video_start", "video_end", "prefix", "batch_size", "fps",
-            "delete", "working_dir_name", "video_path_template",
-            "images_extract_dir", "temp_processing_dir", "rendered_dir",
-            "overlap_dir", "verified_img_dir", "verified_mask_dir",
-            "final_video_path", "images_ending_count",
-            "run_mode", "auto_prompt_encoding", "sam_enabled",
-            "pose_estimation",
-        ]
-        for key in required:
-            assert key in cfg, f"Missing key: {key}"
+        for key in ("video_inputs", "video_outputs", "pipeline", "models", "interaction"):
+            assert key in cfg, f"Missing section: {key}"
 
-    def test_pose_estimation_is_dict(self, dialog):
+    def test_pose_config_is_dict(self, dialog):
         dlg, *_ = dialog
         cfg = dlg.get_config()
-        assert isinstance(cfg["pose_estimation"], dict)
+        assert isinstance(cfg["models"]["pose"], dict)
 
     def test_batch_size_reflected_in_config(self, dialog):
         dlg, *_ = dialog
-        dlg.tab_settings.batch_size.setValue(42)
+        dlg.page_s.batch_size.setValue(42)
         cfg = dlg.get_config()
-        assert cfg["batch_size"] == 42
+        assert cfg["pipeline"]["batch_size"] == 42
 
 
 # ─── Session Persistence ──────────────────────────────────────────────────────
@@ -239,22 +231,20 @@ class TestSessionPersistence:
 
     def test_start_saves_session_json(self, dialog):
         dlg, tmp_path, fake_session = dialog
-        dlg.tab_settings.batch_size.setValue(77)
-        # Simulate clicking Start
+        dlg.page_s.batch_size.setValue(77)
         dlg._on_start()
         assert fake_session.exists(), "session_state.json was not created"
 
     def test_session_json_contains_batch_size(self, dialog):
         dlg, tmp_path, fake_session = dialog
-        dlg.tab_settings.batch_size.setValue(88)
+        dlg.page_s.batch_size.setValue(88)
         dlg._on_start()
         with open(str(fake_session)) as f:
             data = json.load(f)
-        assert data.get("batch_size") == 88
+        assert data.get("pipeline", {}).get("batch_size") == 88
 
     def test_save_as_defaults_does_not_crash(self, dialog):
         dlg, *_ = dialog
-        # Should complete without raising, even if YAML is pre-existing
         dlg._on_save_defaults()
 
 

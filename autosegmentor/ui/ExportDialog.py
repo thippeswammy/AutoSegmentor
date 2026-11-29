@@ -39,10 +39,12 @@ class ExportDialog(QDialog):
 
     def setup_ui(self):
         layout = QVBoxLayout(self)
-        layout.setSpacing(15)
+        layout.setContentsMargins(20, 18, 20, 18)
+        layout.setSpacing(14)
 
         header = QLabel("Dataset Export Configuration")
         header.setFont(Fonts.header())
+        header.setStyleSheet(f"color: {Colors.ACCENT_BLUE}; font-size: 13pt;")
         layout.addWidget(header)
 
         # Path Selection
@@ -63,7 +65,7 @@ class ExportDialog(QDialog):
         base_layout = QHBoxLayout()
         self.base_dir_edit = QLineEdit(self.default_base)
         self.base_dir_edit.setReadOnly(True)
-        self.base_dir_edit.setStyleSheet("background-color: #2b2b2b; color: #ccc;")
+        self.base_dir_edit.setFont(Fonts.mono())
         
         browse_btn = QPushButton("Browse...")
         browse_btn.setFixedWidth(80)
