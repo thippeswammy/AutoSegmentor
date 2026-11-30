@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Redirecting — AutoSegmentor</title>
+  <meta http-equiv="refresh" content="0; url=https://thippeswammy.github.io/AutoSegmentor/" />
+  <script>
+    const path = window.location.pathname.toLowerCase();
+    const wikiBase = "https://github.com/thippeswammy/AutoSegmentor/wiki/";
+    if (path.includes("installation")) window.location.replace(wikiBase + "Installation-and-Setup");
+    else if (path.includes("architecture")) window.location.replace(wikiBase + "Architecture-and-Pipeline");
+    else if (path.includes("dataset-manager")) window.location.replace(wikiBase + "Dataset-Manager-and-Synthetic-Engine");
+    else if (path.includes("user-guide")) window.location.replace(wikiBase + "User-Guide-and-Shortcuts");
+    else if (path.includes("changelog")) window.location.replace(wikiBase + "Changelog-and-Releases");
+    else if (path.includes("demos")) window.location.replace("https://thippeswammy.github.io/AutoSegmentor/#demos");
+    else window.location.replace("https://thippeswammy.github.io/AutoSegmentor/");
+  </script>
+</head>
+<body style="background:#0b0d13;color:#edf2f7;font-family:sans-serif;padding:2rem;">
+  <p>Redirecting to <a style="color:#38bdf8" href="https://thippeswammy.github.io/AutoSegmentor/">AutoSegmentor Showcase</a>…</p>
+</body>
+</html>

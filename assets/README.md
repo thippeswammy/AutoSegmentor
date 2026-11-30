@@ -1,52 +1,19 @@
 # Assets
 
-Media referenced by the top-level [`README.md`](../README.md) and the docs site: poster
-thumbnails and full-quality showcase recordings of the app running. Demo *input* footage
-(what the pipeline actually processes) lives in
-[`demo/videos/`](../demo/videos/README.md) instead — generated datasets, masks, and
-working files are never committed anywhere.
+Media used by the top-level [`README.md`](../README.md), the **GitHub Wiki** (`wiki/`), and the **Live Showcase site** (`docs/` → `https://thippeswammy.github.io/AutoSegmentor/`). Demo *input* footage processed by the pipeline lives in [`demo/videos/`](../demo/videos/README.md).
 
 ## Contents
 
-| File | Used in | Description |
-| :--- | :--- | :--- |
-| `AutoSegmenterCat.mp4` | README hero, `docs/index.md`, `docs/demos.md` | Full-quality, full-length recording of a real `cat` demo annotation session — UI annotation, SAM2 + CoTracker3 auto-tracking, correction, export. 1920×1080, 30fps, ~58MB. |
-| `AutoSegmenterRoad.mp4` | README "Demos" section, `docs/demos.md` | Recording of the `road` demo (SAM2 segmentation only, no pose tracking). Byte-identical to `demo/videos/road_dashboard.mp4` — the road demo's raw dashcam footage doubles as its own showcase video. ~88MB. |
-| `cat_poster.jpg` | `<video poster>` for the cat recording | Representative frame (mid-annotation, CoTracker keypoints visible) shown before playback starts. |
-| `road_poster.jpg` | `<video poster>` for the road recording | Representative frame (segmentation masks visible) shown before playback starts. |
+| File | Storage | Used in | Description |
+| :--- | :--- | :--- | :--- |
+| `AutoSegmenterCat.mp4` | Git LFS (~58 MB) | `github.io` live showcase | Full 1080p (51s) unedited recording of `--demo cat` (SAM2 + CoTracker3 + YOLO export). |
+| `AutoSegmenterRoad.mp4` | Git LFS (~88 MB) | `github.io` live showcase | Full 1080p (37s) recording of `--demo road` (SAM2 multi-object segmentation). |
+| `cat_preview.webp` | Plain Git (~1.6 MB) | `README.md`, GitHub Wiki | Animated 760px WebP timelapse of the Cat demo — plays inline natively on GitHub.com. |
+| `road_preview.webp` | Plain Git (~2.9 MB) | `README.md`, GitHub Wiki | Animated 760px WebP timelapse of the Road demo — plays inline natively on GitHub.com. |
+| `cat_poster.jpg` | Plain Git (~77 KB) | `github.io` video poster & UI spotlight | Representative frame of the Annotation Studio mid-session. |
+| `road_poster.jpg` | Plain Git (~111 KB) | `github.io` video poster | Representative frame of the multi-class dashcam masks. |
 
-## Embedding these videos — the LFS gotcha
+## Why Two Media Formats?
 
-Both `.mp4` files are tracked via Git LFS. **`raw.githubusercontent.com` does not resolve
-LFS content** — it serves the tiny LFS pointer text file instead of the real video, which
-silently breaks `<video>` playback (the player renders, nothing plays). The fix is GitHub's
-dedicated LFS media endpoint instead:
-
-```html
-<video controls preload="metadata" poster="https://raw.githubusercontent.com/<owner>/<repo>/<branch>/assets/cat_poster.jpg">
-  <source src="https://media.githubusercontent.com/media/<owner>/<repo>/<branch>/assets/AutoSegmenterCat.mp4" type="video/mp4">
-</video>
-```
-
-- Poster images are small plain files (not LFS-tracked), so `raw.githubusercontent.com`
-  serves those correctly — only the LFS-tracked `.mp4`/`.gif` need the `media.` host.
-- `preload="metadata"` avoids downloading the full 58–88MB file just because the page
-  loaded; the browser only fetches enough to show duration/dimensions until the visitor
-  presses play.
-- No `autoplay` — combined with the file sizes here, autoplay would force a full download
-  on page load for every visitor, which is exactly the latency this setup avoids.
-
-## Guidelines for adding media here
-
-- **Git LFS is required** for new media added to this repo: run `git lfs install`
-  once, then `.gitattributes` (repo root) automatically routes any new `.mp4`/`.gif`
-  through LFS instead of a plain git blob.
-- Any new video embedded via `<video>`/`<source>` **must** use the
-  `media.githubusercontent.com/media/...` host, not `raw.githubusercontent.com` — see above.
-- Committing a video here via LFS is fine for files in the low hundreds of MB. For anything
-  approaching GitHub's free LFS quota (1GB storage / 1GB bandwidth per month), prefer a
-  [GitHub Release](https://github.com/thippeswammy/AutoSegmentor/releases) asset (up to 2GB,
-  doesn't count against LFS quota) instead.
-- `demo/videos/*.mp4` are also LFS-tracked (migrated in a later commit, no history rewrite)
-  — they're the pipeline's raw inputs, not showcase assets, so they stay in `demo/videos/`
-  rather than here.
+1. **GitHub `README.md` & GitHub Wiki** strip raw HTML `<video>` tags in Markdown. Animated `.webp` files (`cat_preview.webp`, `road_preview.webp`, kept under GitHub Camo's 5 MB proxy limit) autoplay natively inline and link directly to the full 1080p interactive players on `github.io`.
+2. **GitHub Pages (`thippeswammy.github.io/AutoSegmentor/`)** pulls the Git LFS `.mp4` files during CI (`.github/workflows/deploy-docs.yml`), remuxes them losslessly with `ffmpeg -c copy -movflags +faststart`, and serves them from the same origin (`media/*.mp4`) with the proper `video/mp4` MIME type and instant scrubbing — avoiding `media.githubusercontent.com`'s `application/octet-stream` header and GitHub LFS's 1 GB/month free bandwidth cap.

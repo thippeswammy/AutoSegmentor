@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoSegmentor — SAM2 + CoTracker3 Video Auto-Labeling Studio</title>
+  <meta name="description" content="Turn raw video into YOLO-ready detection, instance segmentation, and pose estimation datasets with a handful of clicks using SAM2 + CoTracker3." />
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Sticky Glassmorphic Navigation -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="#top" aria-label="AutoSegmentor Home">
+        <img src="assets/logo.svg" alt="" width="30" height="30" />
+        <span class="brand-name">AutoSegmentor</span>
+        <span class="version-chip">v3.0.1</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#demos">Live Demos</a>
+        <a href="#workflow">Workflow</a>
+        <a href="#studio">Studio UI</a>
+        <a href="#shortcuts">Shortcuts</a>
+        <a href="#quickstart">Quickstart</a>
+        <a class="nav-wiki-link" href="https://github.com/thippeswammy/AutoSegmentor/wiki" target="_blank" rel="noopener">
+          Docs Wiki <span aria-hidden="true">↗</span>
+        </a>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle light or dark theme" title="Toggle theme">
+          <span class="theme-icon-dark" aria-hidden="true">☀️</span>
+          <span class="theme-icon-light" aria-hidden="true">🌙</span>
+        </button>
+        <a class="btn btn-sm btn-outline" href="https://github.com/thippeswammy/AutoSegmentor" target="_blank" rel="noopener">
+          GitHub
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="eyebrow">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          SAM2 + CoTracker3 &bull; PyQt5 Midnight Slate Studio
+        </div>
+        <h1>
+          Turn raw video into <span class="gradient-text">YOLO-ready datasets</span> in a handful of clicks
+        </h1>
+        <p class="hero-lead">
+          AutoSegmentor pairs Meta AI's <strong>Segment Anything Model 2 (SAM2)</strong> with
+          <strong>CoTracker3</strong> inside a fast desktop studio — propagate pixel-accurate masks
+          and pose skeletons across long footage, fix drift interactively, and export
+          <strong>detection, instance segmentation, and pose</strong> datasets in one keystroke.
+        </p>
+
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="#demos">▶ Watch Live Demos</a>
+          <a class="btn btn-secondary" href="https://github.com/thippeswammy/AutoSegmentor/wiki" target="_blank" rel="noopener">
+            Read Full Docs on Wiki ↗
+          </a>
+          <a class="btn btn-ghost" href="https://pypi.org/project/autosegmentor/" target="_blank" rel="noopener">
+            PyPI v3.0.1
+          </a>
+        </div>
+
+        <div class="hero-cmd" role="region" aria-label="Quick launch command">
+          <span class="cmd-prompt">$</span>
+          <code id="hero-cmd-text">python run_main.py --demo cat</code>
+          <button class="copy-btn" type="button" data-copy="python run_main.py --demo cat">Copy</button>
+        </div>
+
+        <div class="stat-strip">
+          <div class="stat-card">
+            <div class="stat-val">SAM2 + CoTracker3</div>
+            <div class="stat-lbl">Mask propagation &amp; learned keypoint tracking</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val">3-in-1 Export</div>
+            <div class="stat-lbl">BBox, Segmentation &amp; Pose in one keystroke</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val">Batch VRAM Safe</div>
+            <div class="stat-lbl">Long videos on consumer GPUs (6–24 GB)</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val">Win 11 &amp; Ubuntu</div>
+            <div class="stat-lbl">One-shot cross-platform installer &amp; PyPI</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Demo Theater -->
+    <section id="demos" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-tag">LIVE SHOWCASE</span>
+            <h2>Real Unedited Demo Sessions</h2>
+            <p class="section-sub">
+              Watch full-resolution 1080p runs directly in your browser. Click any chapter pill to jump straight to that step.
+            </p>
+          </div>
+          <div class="theater-controls" role="tablist" aria-label="Demo selector">
+            <button class="seg-btn active" type="button" role="tab" aria-selected="true" data-demo-tab="cat">
+              Cat Demo <span class="badge badge-emerald">SAM2 + Pose</span>
+            </button>
+            <button class="seg-btn" type="button" role="tab" aria-selected="false" data-demo-tab="road">
+              Road Demo <span class="badge badge-amber">SAM2 Masks</span>
+            </button>
+            <button class="seg-btn" type="button" role="tab" aria-selected="false" data-demo-tab="both">
+              Both Demos
+            </button>
+          </div>
+        </div>
+
+        <div id="demo-grid" class="demo-grid mode-single">
+          <!-- Cat Demo Card -->
+          <article class="video-card" data-demo-card="cat">
+            <div class="video-chrome">
+              <div class="chrome-left">
+                <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="chrome-title">python run_main.py --demo cat</span>
+              </div>
+              <div class="chrome-right">
+                <span class="badge badge-emerald">1080p &bull; 51s &bull; Full Pipeline</span>
+                <button class="copy-btn copy-btn-xs" type="button" data-copy="python run_main.py --demo cat">Copy CLI</button>
+              </div>
+            </div>
+
+            <div class="video-stage">
+              <video id="video-cat" controls playsinline preload="metadata" poster="media/cat_poster.jpg">
+                <source src="media/AutoSegmenterCat.mp4" type="video/mp4" />
+                <source src="https://media.githubusercontent.com/media/thippeswammy/AutoSegmentor/master/assets/AutoSegmenterCat.mp4" type="video/mp4" />
+              </video>
+            </div>
+
+            <div class="video-meta">
+              <div class="chapters" data-video-target="video-cat">
+                <button class="chapter-btn active" type="button" data-seek="0"><span>0:00</span> Prompt Frame 1</button>
+                <button class="chapter-btn" type="button" data-seek="15"><span>0:15</span> SAM2 + CoTracker3</button>
+                <button class="chapter-btn" type="button" data-seek="20"><span>0:20</span> Drift Correction</button>
+                <button class="chapter-btn" type="button" data-seek="35"><span>0:35</span> Multi-Batch Scrub</button>
+                <button class="chapter-btn" type="button" data-seek="44"><span>0:44</span> Ctrl+E YOLO Export</button>
+              </div>
+              <p class="video-desc">
+                <strong>Full v3 workflow:</strong> 5 foreground + 2 background clicks on frame 1 propagate both a SAM2 segmentation mask and a 5-point CoTracker3 pose skeleton across batches, ending with simultaneous YOLO detection, segmentation, and pose export.
+              </p>
+            </div>
+          </article>
+
+          <!-- Road Demo Card -->
+          <article class="video-card hidden" data-demo-card="road">
+            <div class="video-chrome">
+              <div class="chrome-left">
+                <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="chrome-title">python run_main.py --demo road</span>
+              </div>
+              <div class="chrome-right">
+                <span class="badge badge-amber">1080p &bull; 37s &bull; Mask-Only</span>
+                <button class="copy-btn copy-btn-xs" type="button" data-copy="python run_main.py --demo road">Copy CLI</button>
+              </div>
+            </div>
+
+            <div class="video-stage">
+              <video id="video-road" controls playsinline preload="metadata" poster="media/road_poster.jpg">
+                <source src="media/AutoSegmenterRoad.mp4" type="video/mp4" />
+                <source src="https://media.githubusercontent.com/media/thippeswammy/AutoSegmentor/master/assets/AutoSegmenterRoad.mp4" type="video/mp4" />
+              </video>
+            </div>
+
+            <div class="video-meta">
+              <div class="chapters" data-video-target="video-road">
+                <button class="chapter-btn active" type="button" data-seek="0"><span>0:00</span> Multi-Class Prompts</button>
+                <button class="chapter-btn" type="button" data-seek="12"><span>0:12</span> Multi-Instance Tracking</button>
+                <button class="chapter-btn" type="button" data-seek="28"><span>0:28</span> Color-Mapped Masks</button>
+                <button class="chapter-btn" type="button" data-seek="32"><span>0:32</span> Verified Overlay</button>
+              </div>
+              <p class="video-desc">
+                <strong>SAM2 segmentation-only mode:</strong> Multi-class dashcam scene tracking road surface, vehicles, and pedestrians simultaneously with color-coded masks — zero pose keypoints needed.
+              </p>
+            </div>
+          </article>
+        </div>
+
+        <div class="callout-bar">
+          <div>
+            <strong>Want to test on your own footage?</strong> Drop any video in <code>workspace/VideoInputs/</code> and run <code>python run_main.py</code>, or register a custom named demo.
+          </div>
+          <a class="btn btn-sm btn-outline" href="https://github.com/thippeswammy/AutoSegmentor/wiki/Demos-and-Custom-Workflows" target="_blank" rel="noopener">
+            Custom Demo Guide ↗
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4-Step Workflow & Capabilities Bento -->
+    <section id="workflow" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-tag">HOW IT WORKS</span>
+            <h2>From Raw Footage to Training Set in 4 Steps</h2>
+          </div>
+        </div>
+
+        <div class="steps-grid">
+          <div class="step-card">
+            <div class="step-num">01</div>
+            <h3>Prompt Frame 0</h3>
+            <p>Place foreground (<kbd>Ctrl+LClick</kbd>) and background (<kbd>Ctrl+RClick</kbd>) clicks. Route each point to SAM2, CoTracker3, or both.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">02</div>
+            <h3>Propagate Batches</h3>
+            <p>Press <kbd>Enter</kbd> to run SAM2 masks and CoTracker3 keypoints off the UI thread with live per-stage checklists and rolling ETA.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">03</div>
+            <h3>Scrub &amp; Correct Drift</h3>
+            <p>Hold <kbd>A</kbd>/<kbd>D</kbd> to scrub smoothly. Drag any drifted keypoint (<kbd>Shift+LClick</kbd>) and toggle occlusion visibility.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">04</div>
+            <h3>Export 3-in-1 YOLO</h3>
+            <p>Press <kbd>Ctrl+E</kbd> to build <code>train/valid/test</code> + <code>data.yaml</code> for detection, segmentation, and pose simultaneously.</p>
+          </div>
+        </div>
+
+        <div class="bento-grid">
+          <div class="bento-card">
+            <div class="bento-icon">🎯</div>
+            <h3>Scalable Model Routing</h3>
+            <p>Control per click whether annotations feed SAM2, CoTracker3, or both — plus one-off mask-only clicks (<kbd>Ctrl+Shift+Click</kbd>) and Auto-Shift Instance mode.</p>
+          </div>
+          <div class="bento-card">
+            <div class="bento-icon">⚡</div>
+            <h3>Async GPU Engine</h3>
+            <p>500ms debounced <code>PreviewThread</code> and multi-stage <code>BatchProcessorThread</code> keep the PyQt5 canvas silky smooth during heavy GPU inference.</p>
+          </div>
+          <div class="bento-card">
+            <div class="bento-icon">🦴</div>
+            <h3>Occlusion-Aware Pose</h3>
+            <p>CoTracker3 outputs per-keypoint visibility flags natively; occluded joints remain draggable on canvas with manual visibility overrides in the sidebar.</p>
+          </div>
+          <div class="bento-card">
+            <div class="bento-icon">🧩</div>
+            <h3>Dockable Studio Layout</h3>
+            <p>Float, snap, or collapse the <strong>Annotation</strong>, <strong>Processing</strong>, and <strong>Log</strong> docks across monitors — layout persists automatically between runs.</p>
+          </div>
+          <div class="bento-card">
+            <div class="bento-icon">📦</div>
+            <h3>YOLO 3-in-1 Dataset Manager</h3>
+            <p>Auto-balancing train/val/test splits, Albumentations augmentations, and multithreaded polygon + bbox + keypoint export ready for Ultralytics.</p>
+          </div>
+          <div class="bento-card">
+            <div class="bento-icon">🧪</div>
+            <h3>Offline Synthetic Engine</h3>
+            <p>Multiply small verified datasets via copy-paste compositing, histogram lighting matching, synchronized transforms, and visibility-aware synthetic occlusions.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Studio UI Showcase -->
+    <section id="studio" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-tag">DESKTOP STUDIO</span>
+            <h2>Redesigned Midnight Slate PyQt5 Interface</h2>
+            <p class="section-sub">
+              Every control is engineered for high-speed human-in-the-loop labeling: complementary high-contrast point colors on top of masks, live opacity slider, and an integrated corner magnifier.
+            </p>
+          </div>
+          <a class="btn btn-sm btn-outline" href="https://github.com/thippeswammy/AutoSegmentor/wiki/User-Guide-and-Shortcuts" target="_blank" rel="noopener">
+            Full UI Guide ↗
+          </a>
+        </div>
+
+        <div class="studio-showcase">
+          <div class="studio-image-wrap">
+            <img src="media/cat_poster.jpg" alt="AutoSegmentor PyQt5 Annotation Studio showing Processing dock, SAM2 mask with CoTracker3 pose skeleton, corner zoom magnifier, Annotation dock, and Log panel" loading="lazy" />
+          </div>
+          <div class="studio-callouts">
+            <div class="callout-item">
+              <span class="callout-tag">Left Dock</span>
+              <h4>Live Processing Plan &amp; ETA</h4>
+              <p>Shows exact stages running for the current batch (Copy, SAM2, CoTracker3, Save) with per-frame progress and rolling ETA.</p>
+            </div>
+            <div class="callout-item">
+              <span class="callout-tag">Center Canvas</span>
+              <h4>Precision Zoom &amp; Magnifier</h4>
+              <p>Hardware-smooth pan/zoom, live corner magnifier (<kbd>Z</kbd>), crosshair (<kbd>C</kbd>), grid (<kbd>G</kbd>), and auto-contrasted keypoint colors.</p>
+            </div>
+            <div class="callout-item">
+              <span class="callout-tag">Right Dock</span>
+              <h4>Annotations, Routing &amp; Live Config</h4>
+              <p>Track keypoint completion, override occlusion visibility, route models, adjust Mask &alpha; opacity (0–100%) and point size live.</p>
+            </div>
+            <div class="callout-item">
+              <span class="callout-tag">Launchpad</span>
+              <h4>3-Page Setup Dialog</h4>
+              <p>Sidebar navigation across Videos, Models, and Settings with persistent YAML defaults and instant session resume.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Shortcuts Explorer -->
+    <section id="shortcuts" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-tag">INTERACTIVE REFERENCE</span>
+            <h2>Studio Keyboard &amp; Mouse Shortcuts</h2>
+            <p class="section-sub">Press <kbd>H</kbd> inside AutoSegmentor anytime for the built-in cheatsheet.</p>
+          </div>
+          <div class="shortcut-tools">
+            <input id="shortcut-search" class="search-input" type="search" placeholder="Search shortcuts (e.g. mask, undo, route)..." aria-label="Filter shortcuts" />
+          </div>
+        </div>
+
+        <div class="filter-row" id="shortcut-filters" role="tablist" aria-label="Shortcut categories">
+          <button class="pill-btn active" type="button" data-cat="all">All</button>
+          <button class="pill-btn" type="button" data-cat="annotation">Annotation</button>
+          <button class="pill-btn" type="button" data-cat="navigation">Navigation</button>
+          <button class="pill-btn" type="button" data-cat="routing">Model Routing</button>
+          <button class="pill-btn" type="button" data-cat="processing">Processing</button>
+          <button class="pill-btn" type="button" data-cat="view">View</button>
+        </div>
+
+        <div id="shortcut-grid" class="shortcut-grid"></div>
+      </div>
+    </section>
+
+    <!-- Quickstart -->
+    <section id="quickstart" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-tag">GET STARTED IN 2 MINUTES</span>
+            <h2>Quickstart</h2>
+            <p class="section-sub">Tested on Windows 11 and Ubuntu 22.04 / 24.04 with NVIDIA CUDA GPUs.</p>
+          </div>
+          <div class="theater-controls" role="tablist" aria-label="Install method">
+            <button class="seg-btn active" type="button" data-qs-tab="repo">Full Repo (Recommended)</button>
+            <button class="seg-btn" type="button" data-qs-tab="pypi">PyPI Package</button>
+            <button class="seg-btn" type="button" data-qs-tab="custom">Your Own Video</button>
+          </div>
+        </div>
+
+        <div class="code-panel" data-qs-panel="repo">
+          <div class="code-head">
+            <span>Includes bundled Cat &amp; Road demos, Dataset Manager, and Synthetic Engine</span>
+            <button class="copy-btn copy-btn-xs" type="button" data-copy="git clone --recursive https://github.com/thippeswammy/AutoSegmentor.git&#10;cd AutoSegmentor&#10;python -m venv .venv &amp;&amp; source .venv/bin/activate&#10;python install.py&#10;python run_main.py --demo cat">Copy</button>
+          </div>
+<pre><code>git clone --recursive https://github.com/thippeswammy/AutoSegmentor.git
+cd AutoSegmentor
+python -m venv .venv &amp;&amp; source .venv/bin/activate   # Windows: .\.venv\Scripts\Activate.ps1
+python install.py
+python run_main.py --demo cat</code></pre>
+        </div>
+
+        <div class="code-panel hidden" data-qs-panel="pypi">
+          <div class="code-head">
+            <span>Standalone annotation engine with bundled SAM2 &amp; CoTracker3 packages</span>
+            <button class="copy-btn copy-btn-xs" type="button" data-copy="pip install autosegmentor&#10;python install.py --checkpoints-only&#10;autosegmentor">Copy</button>
+          </div>
+<pre><code>pip install autosegmentor
+python install.py --checkpoints-only
+autosegmentor</code></pre>
+        </div>
+
+        <div class="code-panel hidden" data-qs-panel="custom">
+          <div class="code-head">
+            <span>Drop your footage into workspace/VideoInputs/ and launch SetupDialog</span>
+            <button class="copy-btn copy-btn-xs" type="button" data-copy="cp /path/to/your_video.mp4 workspace/VideoInputs/Video1.mp4&#10;python run_main.py">Copy</button>
+          </div>
+<pre><code>cp /path/to/your_video.mp4 workspace/VideoInputs/Video1.mp4
+python run_main.py</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- GitHub Wiki Documentation Hub -->
+    <section id="docs" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-tag">DOCUMENTATION HUB</span>
+            <h2>Deep Technical Docs Live on GitHub Wiki</h2>
+            <p class="section-sub">
+              This site is dedicated to live demos and visual showcases. Full installation guides, architecture specs, and dataset references are maintained in one place on the GitHub Wiki.
+            </p>
+          </div>
+          <a class="btn btn-primary" href="https://github.com/thippeswammy/AutoSegmentor/wiki" target="_blank" rel="noopener">
+            Open GitHub Wiki ↗
+          </a>
+        </div>
+
+        <div class="wiki-grid">
+          <a class="wiki-card" href="https://github.com/thippeswammy/AutoSegmentor/wiki/Installation-and-Setup" target="_blank" rel="noopener">
+            <span class="wiki-kicker">Setup</span>
+            <h3>Installation &amp; Setup ↗</h3>
+            <p>Prerequisites, Windows 11 &amp; Ubuntu setup, PyPI vs git clone, checkpoint paths, and GPU diagnostics.</p>
+          </a>
+          <a class="wiki-card" href="https://github.com/thippeswammy/AutoSegmentor/wiki/User-Guide-and-Shortcuts" target="_blank" rel="noopener">
+            <span class="wiki-kicker">Studio</span>
+            <h3>User Guide &amp; Shortcuts ↗</h3>
+            <p>Setup Launchpad walkthrough, dockable panels, Scalable Model Routing, Live Config, and full controls.</p>
+          </a>
+          <a class="wiki-card" href="https://github.com/thippeswammy/AutoSegmentor/wiki/Architecture-and-Pipeline" target="_blank" rel="noopener">
+            <span class="wiki-kicker">Internals</span>
+            <h3>Architecture &amp; Pipeline ↗</h3>
+            <p>Call flow, Mermaid system diagram, async QThread model, package breakdown, and output specs.</p>
+          </a>
+          <a class="wiki-card" href="https://github.com/thippeswammy/AutoSegmentor/wiki/Dataset-Manager-and-Synthetic-Engine" target="_blank" rel="noopener">
+            <span class="wiki-kicker">Datasets</span>
+            <h3>Dataset Manager &amp; Synthesis ↗</h3>
+            <p>YOLO 3-in-1 export configuration, Albumentations augmentations, and offline Synthetic Engine copy-paste.</p>
+          </a>
+          <a class="wiki-card" href="https://github.com/thippeswammy/AutoSegmentor/wiki/Demos-and-Custom-Workflows" target="_blank" rel="noopener">
+            <span class="wiki-kicker">Workflows</span>
+            <h3>Demos &amp; Custom Workflows ↗</h3>
+            <p>Dynamic demo discovery, authoring custom session-state JSONs, and industrial/warehouse use cases.</p>
+          </a>
+          <a class="wiki-card" href="https://github.com/thippeswammy/AutoSegmentor/wiki/Troubleshooting-and-FAQ" target="_blank" rel="noopener">
+            <span class="wiki-kicker">Support</span>
+            <h3>Troubleshooting &amp; FAQ ↗</h3>
+            <p>Fixes for Linux Qt XCB libraries, GPU VRAM OOM tuning, CUDA wheels, and Git LFS media tips.</p>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="assets/logo.svg" alt="" width="24" height="24" />
+        <span><strong>AutoSegmentor</strong> &bull; Built with SAM2 + CoTracker3</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/thippeswammy/AutoSegmentor" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/thippeswammy/AutoSegmentor/wiki" target="_blank" rel="noopener">Wiki Docs</a>
+        <a href="https://pypi.org/project/autosegmentor/" target="_blank" rel="noopener">PyPI</a>
+        <a href="https://github.com/thippeswammy/AutoSegmentor/blob/master/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

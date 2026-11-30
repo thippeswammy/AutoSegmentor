@@ -47,8 +47,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/thippeswammy/AutoSegmentor"
-Documentation = "https://thippeswammy.github.io/AutoSegmentor/"
+Homepage = "https://thippeswammy.github.io/AutoSegmentor/"
+Documentation = "https://github.com/thippeswammy/AutoSegmentor/wiki"
 Repository = "https://github.com/thippeswammy/AutoSegmentor"
 Changelog = "https://github.com/thippeswammy/AutoSegmentor/blob/master/CHANGELOG.md"
 Issues = "https://github.com/thippeswammy/AutoSegmentor/issues"
@@ -61,9 +61,6 @@ dev = [
 ]
 cuda = [
     "flash-attn>=2.0",
-]
-docs = [
-    "mkdocs-material>=9.0",
 ]
 
 [project.scripts]

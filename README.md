@@ -4,54 +4,57 @@
 
 # AutoSegmentor
 
-**Turn raw video into YOLO-ready detection, segmentation, and pose datasets — with a handful of clicks.**
+**Turn raw video into YOLO-ready detection, instance segmentation, and pose datasets — with a handful of clicks.**
 
 [![GitHub Stars](https://img.shields.io/github/stars/thippeswammy/AutoSegmentor?style=for-the-badge&logo=github&color=6366f1)](https://github.com/thippeswammy/AutoSegmentor)
 [![PyPI](https://img.shields.io/pypi/v/autosegmentor?style=for-the-badge&logo=pypi&logoColor=white&color=38bdf8)](https://pypi.org/project/autosegmentor/)
-[![Docs Site](https://img.shields.io/badge/Docs-github.io-0ea5e9?style=for-the-badge&logo=materialformkdocs&logoColor=white)](https://thippeswammy.github.io/AutoSegmentor/)
-[![Wiki](https://img.shields.io/badge/GitHub-Wiki-8b5cf6?style=for-the-badge&logo=github&logoColor=white)](https://github.com/thippeswammy/AutoSegmentor/wiki)
+[![Live Demos](https://img.shields.io/badge/Live_Showcase-github.io-0ea5e9?style=for-the-badge&logo=googlechrome&logoColor=white)](https://thippeswammy.github.io/AutoSegmentor/)
+[![Documentation Wiki](https://img.shields.io/badge/Docs-GitHub_Wiki-8b5cf6?style=for-the-badge&logo=github&logoColor=white)](https://github.com/thippeswammy/AutoSegmentor/wiki)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-34d399?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-MIT-fbbf24?style=for-the-badge)](https://github.com/thippeswammy/AutoSegmentor)
 
-[Documentation](https://thippeswammy.github.io/AutoSegmentor/) &bull;
-[Demos](https://thippeswammy.github.io/AutoSegmentor/demos/) &bull;
-[User Guide](https://thippeswammy.github.io/AutoSegmentor/user-guide/) &bull;
-[Architecture](https://thippeswammy.github.io/AutoSegmentor/architecture/) &bull;
-[Dataset Manager](https://thippeswammy.github.io/AutoSegmentor/dataset-manager/)
+**[▶ Live Demos & Interactive Showcase (github.io)](https://thippeswammy.github.io/AutoSegmentor/)** &nbsp;&bull;&nbsp;
+**[📖 Full Documentation & Install Guide (Wiki)](https://github.com/thippeswammy/AutoSegmentor/wiki)**
 
 </div>
 
 ---
 
 <div align="center">
-<video controls preload="metadata" width="800" poster="https://raw.githubusercontent.com/thippeswammy/AutoSegmentor/master/assets/cat_poster.jpg">
-  <source src="https://media.githubusercontent.com/media/thippeswammy/AutoSegmentor/master/assets/AutoSegmenterCat.mp4" type="video/mp4">
-</video>
-<p><em>Full unedited session on <code>--demo cat</code>: SAM2 mask propagation + CoTracker3 5-point pose tracking + 3-in-1 YOLO export.</em></p>
+
+[![AutoSegmentor Cat Demo — SAM2 + CoTracker3 + YOLO Export (Click for full 1080p interactive video)](https://raw.githubusercontent.com/thippeswammy/AutoSegmentor/master/assets/cat_preview.webp)](https://thippeswammy.github.io/AutoSegmentor/#cat-demo)
+
+*Animated timelapse of `python run_main.py --demo cat` (SAM2 mask propagation + CoTracker3 5-point pose + YOLO export).*<br/>
+**[▶ Watch the full 1080p video with chapter markers on github.io →](https://thippeswammy.github.io/AutoSegmentor/#cat-demo)**
+
 </div>
 
-**AutoSegmentor** is an end-to-end auto-labeling ecosystem that bridges raw video footage and structured computer vision datasets. By pairing Meta AI's **[Segment Anything Model 2 (SAM2)](https://github.com/facebookresearch/segment-anything-2)** with **[CoTracker3](https://github.com/facebookresearch/co-tracker)** inside a dockable **Midnight Slate PyQt5 Studio**, you click a few points on frame 0, propagate masks and pose skeletons across long videos in GPU-friendly batches, refine any drift interactively, and export detection, instance segmentation, and pose datasets in a single keystroke.
+**AutoSegmentor** pairs Meta AI's **[Segment Anything Model 2 (SAM2)](https://github.com/facebookresearch/segment-anything-2)** with **[CoTracker3](https://github.com/facebookresearch/co-tracker)** inside a dockable **Midnight Slate PyQt5 Studio**. Click a few points on frame 0, propagate pixel-accurate masks and pose skeletons across long videos in GPU-friendly batches, fix any drift interactively, and export **detection (bbox)**, **instance segmentation (polygon)**, and **pose (keypoints)** datasets in one keystroke.
+
+> **Where to find what:**
+> - **Live 1080p Demos, UI Tour & Interactive Shortcuts:** **[thippeswammy.github.io/AutoSegmentor](https://thippeswammy.github.io/AutoSegmentor/)**
+> - **Installation, User Guide, Architecture, Dataset Manager & Troubleshooting:** **[GitHub Wiki](https://github.com/thippeswammy/AutoSegmentor/wiki)**
 
 ---
 
-## ✨ Key Capabilities
+## ✨ Highlights
 
 | Capability | Description |
 | :--- | :--- |
-| **Midnight Slate Desktop Studio** | Modern PyQt5 UI with dockable/floatable panels (**Annotation**, **Processing**, **Log**), corner zoom magnifier, live mask opacity slider, and undo/redo history. |
-| **SAM2 Temporal Masking** | Propagate pixel-accurate multi-class masks across batches with bounding-box auto-refinement and debounced live single-frame previews. |
+| **Midnight Slate Desktop Studio** | Modern PyQt5 UI with dockable/floatable **Annotation**, **Processing**, and **Log** panels, corner zoom magnifier, live Mask α opacity slider, and undo/redo history. |
+| **SAM2 Temporal Masking** | Propagate multi-class masks across batches with bounding-box auto-refinement and 500 ms debounced single-frame previews. |
 | **CoTracker3 Pose Tracking** | High-precision learned keypoint tracking with occlusion visibility flags and a Lucas-Kanade optical-flow fallback. |
-| **Scalable Model Routing** | Route individual clicks to SAM2, CoTracker3, or both (`Shift+S` / `Shift+P` / `Ctrl+Shift+Click`), with optional Auto-Shift Instance progression. |
-| **Async GPU Engine** | Background `QThread` execution (`PreviewThread` + `BatchProcessorThread`) with per-stage checklists and rolling ETA keeps the UI responsive. |
-| **3-in-1 YOLO Export + Synthesis** | Press `Ctrl+E` to export **detection (bbox)**, **instance segmentation (polygon)**, and **pose (keypoints)** together — plus an offline **Synthetic Engine** for copy-paste and occlusion augmentation. |
+| **Scalable Model Routing** | Route individual clicks to SAM2, CoTracker3, or both (`Shift+S` / `Shift+P` / `Ctrl+Shift+Click`) with optional Auto-Shift Instance progression. |
+| **Async GPU Engine** | Background `QThread` execution (`PreviewThread` + `BatchProcessorThread`) with live per-stage checklists and rolling ETA keeps the UI responsive. |
+| **3-in-1 YOLO Export + Synthesis** | Press `Ctrl+E` to export detection, segmentation, and pose together — plus an offline **Synthetic Engine** for copy-paste, lighting, and occlusion augmentation. |
 
 ---
 
 ## 🚀 Quickstart
 
-Tested on **Windows 11** and **Ubuntu 22.04 / 24.04**. See the full **[Installation Guide →](https://thippeswammy.github.io/AutoSegmentor/installation/)** for prerequisites, manual steps, and troubleshooting.
+Tested on **Windows 11** and **Ubuntu 22.04 / 24.04**. Full prerequisites, manual setup, and troubleshooting live in the **[Installation & Setup Wiki →](https://github.com/thippeswammy/AutoSegmentor/wiki/Installation-and-Setup)**.
 
-### Option 1 — Full Repository (Recommended — includes Demos & Dataset Manager)
+### Option 1 — Full Repository *(Recommended — includes Demos, Dataset Manager & Synthetic Engine)*
 
 ```bash
 git clone --recursive https://github.com/thippeswammy/AutoSegmentor.git
@@ -61,15 +64,13 @@ python install.py
 python run_main.py --demo cat
 ```
 
-`install.py` handles Python verification, git submodules, dependencies, SAM2 + CoTracker3 checkpoint downloads, and a GPU/CUDA diagnostic in one cross-platform command (run `python install.py --help` for step flags).
-
-### Option 2 — Standalone PyPI Package (Annotation Engine)
+### Option 2 — Standalone PyPI Package *(Annotation Engine)*
 
 ```bash
 pip install autosegmentor
+python install.py --checkpoints-only
+autosegmentor
 ```
-
-Bundles both **SAM2** and **CoTracker3** packages directly without cloning the repo. Download model checkpoints to your user cache with `python install.py --checkpoints-only`. *(Bundled demos and `DatasetManager/` remain git-clone-only for now.)*
 
 ---
 
@@ -77,66 +78,59 @@ Bundles both **SAM2** and **CoTracker3** packages directly without cloning the r
 
 ```bash
 python run_main.py --demo list           # cat, road
-python run_main.py --demo cat            # SAM2 masks + CoTracker3 5-keypoint pose + YOLO export
+python run_main.py --demo cat            # Full SAM2 + CoTracker3 5-keypoint pose + YOLO export
 python run_main.py --demo road           # SAM2 multi-object segmentation (mask-only)
 ```
 
-The **`road`** demo (dashcam SAM2 segmentation without pose tracking):
-
 <div align="center">
-<video controls preload="metadata" width="800" poster="https://raw.githubusercontent.com/thippeswammy/AutoSegmentor/master/assets/road_poster.jpg">
-  <source src="https://media.githubusercontent.com/media/thippeswammy/AutoSegmentor/master/assets/AutoSegmenterRoad.mp4" type="video/mp4">
-</video>
+
+[![AutoSegmentor Road Demo — SAM2 Multi-Object Segmentation (Click for full 1080p interactive video)](https://raw.githubusercontent.com/thippeswammy/AutoSegmentor/master/assets/road_preview.webp)](https://thippeswammy.github.io/AutoSegmentor/#road-demo)
+
+*Animated timelapse of `python run_main.py --demo road` (SAM2 multi-object dashcam segmentation).*<br/>
+**[▶ Watch both full 1080p demos with chapter markers on github.io →](https://thippeswammy.github.io/AutoSegmentor/#demos)**
+
 </div>
 
-**Using your own video?** Drop it into `workspace/VideoInputs/` and run `python run_main.py` (without `--demo`). The **Setup Launchpad** opens so you can select videos, configure SAM2/CoTracker3, tune batch size, and define custom pose keypoints. See **[Demos & Video Showcase →](https://thippeswammy.github.io/AutoSegmentor/demos/)**.
+**Using your own video?** Drop your `.mp4` into `workspace/VideoInputs/` and run `python run_main.py` (no `--demo`) to open the **Setup Launchpad**. See **[Demos & Custom Workflows Wiki →](https://github.com/thippeswammy/AutoSegmentor/wiki/Demos-and-Custom-Workflows)**.
 
 ---
 
-## ⌨️ Annotation Controls
+## ⌨️ Core Controls
 
-Press **`H`** inside the studio at any time for the built-in interactive shortcut overlay. Full reference in the **[User Guide →](https://thippeswammy.github.io/AutoSegmentor/user-guide/)**.
+Press **`H`** inside AutoSegmentor anytime for the built-in shortcut overlay, or browse the searchable reference on **[github.io/#shortcuts](https://thippeswammy.github.io/AutoSegmentor/#shortcuts)** and the **[User Guide Wiki](https://github.com/thippeswammy/AutoSegmentor/wiki/User-Guide-and-Shortcuts)**.
 
 | Action | Control |
 | :--- | :--- |
-| **Add Foreground / Background Point** | `Ctrl + Left Click` / `Ctrl + Right Click` |
-| **Mask-Only Point (Skip Pose Skeleton)** | `Ctrl + Shift + Left Click` / `Ctrl + Shift + Right Click` |
-| **Move Point / Fix Drifted Keypoint** | `Shift + Left Click` drag |
-| **Delete Point / Toggle Visibility** | `Right Click` on point → context menu |
-| **Pan / Zoom Canvas** | `Left Click` or `Middle Click` drag / `+`, `-`, Scroll |
-| **Navigate Frames (Hold to Scroll)** | `A` / `D` or `←` / `→` |
-| **Batch Navigation** | `[` / `]` |
-| **Switch Class (1–9) / Instance** | Keys `1`–`9` / `Tab` (Next), `Shift + Tab` (Prev) |
+| **Add Foreground / Background Point** | `Ctrl + LClick` / `Ctrl + RClick` |
+| **Mask-Only Point (Skip Pose Skeleton)** | `Ctrl + Shift + LClick` / `Ctrl + Shift + RClick` |
+| **Move Point / Fix Drifted Keypoint** | `Shift + LClick` drag |
+| **Delete Point / Toggle Visibility** | `RClick` on point → context menu |
+| **Pan / Zoom Canvas** | `LClick` or `MClick` drag / `+`, `-`, Scroll |
+| **Navigate Frames / Batches** | `A` / `D` (`←` / `→`) &nbsp;&bull;&nbsp; `[` / `]` |
+| **Class (1–9) / Instance** | `1`–`9` &nbsp;&bull;&nbsp; `Tab` / `Shift + Tab` |
 | **Model Routing (SAM / Pose / All / None)** | `Shift + S` / `Shift + P` / `Shift + A` / `Shift + N` |
 | **Toggle Mask / Crosshair / Grid / Zoom** | `M` / `C` / `G` / `Z` |
 | **Undo / Redo / Reset Frame** | `Ctrl + Z` (or `U`) / `Ctrl + Y` / `R` |
-| **Process Current Batch** | `Enter` |
-| **Save Progress / Export YOLO Dataset** | `Ctrl + S` / `Ctrl + E` |
+| **Process Batch / Save / Export YOLO** | `Enter` / `Ctrl + S` / `Ctrl + E` |
 
 ---
 
 ## 🏗️ Project Structure
 
-Full call flow, Mermaid system diagram, and threading breakdown in the **[Architecture Guide →](https://thippeswammy.github.io/AutoSegmentor/architecture/)**.
+Deep architecture diagram, async threading model, and workspace specs in the **[Architecture & Pipeline Wiki →](https://github.com/thippeswammy/AutoSegmentor/wiki/Architecture-and-Pipeline)**.
 
 ```text
 AutoSegmentor/
-├── run_main.py                  # Main CLI & GUI launcher (--demo, --version)
+├── run_main.py                  # Main CLI & GUI entry point (--demo, --version)
 ├── install.py                   # One-shot cross-platform setup & GPU diagnostic
-├── autosegmentor/               # Core Python package
-│   ├── core/                    # AutoSegmentorEngine orchestrator
-│   ├── ui/                      # PyQt5 Midnight Slate studio (MainWindow, SetupDialog, SidePanel, UITheme)
-│   ├── models/                  # SAM2 & CoTracker3 / LK wrappers + checkpoint resolver
-│   ├── file_management/         # Frame extraction, mask processing, overlays, PoseExporter, VideoCreator
-│   ├── tools/                   # Bootstrap, demo_registry, pose visualizers & exporters
-│   └── tests/                   # Unit, integration, and PyQt5 UI test suites (pytest)
+├── autosegmentor/               # Core Python package (core, ui, models, file_management, tools, tests)
 ├── DatasetManager/              # Decoupled YOLO 3-in-1 exporter & offline Synthetic Engine
 ├── workspace/                   # User workspace (VideoInputs, configs, working_dir, outputs)
 ├── external/                    # Vendored SAM2 + CoTracker3 submodule
 ├── demo/                        # Bundled demo videos & dynamic *_session_state.json configs
-├── assets/                      # Showcase recordings (Git LFS) & poster thumbnails
-├── docs/                        # Source for https://thippeswammy.github.io/AutoSegmentor/
-└── wiki/                        # Source pages for the GitHub Wiki
+├── assets/                      # Full 1080p showcase videos (Git LFS), posters & animated WebP previews
+├── docs/                        # Live Showcase & Demo Site (https://thippeswammy.github.io/AutoSegmentor/)
+└── wiki/                        # Authoritative Documentation Source (mirrored to GitHub Wiki)
 ```
 
 ---

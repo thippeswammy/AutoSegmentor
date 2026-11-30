@@ -5,14 +5,14 @@ on:
     branches: [master]
     paths:
       - "docs/**"
-      - "mkdocs.yml"
+      - "assets/**"
       - ".github/workflows/deploy-docs.yml"
   pull_request:
     branches: [master]
     types: [opened, synchronize, reopened, closed]
     paths:
       - "docs/**"
-      - "mkdocs.yml"
+      - "assets/**"
       - ".github/workflows/deploy-docs.yml"
   workflow_dispatch: {}
 
@@ -30,20 +30,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          lfs: true
 
-      - name: Install MkDocs Material
-        run: pip install mkdocs-material
-
-      - name: Build site
-        run: mkdocs build --strict
+      - name: Stage static showcase site and optimize demo videos
+        run: |
+          rm -rf _site
+          cp -r docs _site
+          mkdir -p _site/media
+          cp assets/cat_poster.jpg assets/road_poster.jpg _site/media/
+          cp assets/cat_preview.webp assets/road_preview.webp _site/media/
+          for vid in AutoSegmenterCat.mp4 AutoSegmenterRoad.mp4; do
+            if [ -f "assets/$vid" ] && [ "$(stat -c%s "assets/$vid")" -gt 10000 ]; then
+              ffmpeg -y -v warning -i "assets/$vid" -c copy -movflags +faststart "_site/media/$vid"
+            else
+              echo "::warning::assets/$vid appears to be an unpulled LFS pointer; skipping local copy."
+            fi
+          done
+          ls -lh _site/ _site/media/
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: _site
 
   deploy:
     needs: build

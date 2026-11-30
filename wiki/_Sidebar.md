@@ -1,16 +1,19 @@
-### AutoSegmentor Wiki
+### Documentation
 
 * **[Home](Home)**
 * **[Installation & Setup](Installation-and-Setup)**
-* **[Demos & Showcase](Demos-and-Showcase)**
 * **[User Guide & Shortcuts](User-Guide-and-Shortcuts)**
 * **[Architecture & Pipeline](Architecture-and-Pipeline)**
-* **[Dataset Manager & Synthetic Engine](Dataset-Manager-and-Synthetic-Engine)**
+* **[Dataset Manager & Synthesis](Dataset-Manager-and-Synthetic-Engine)**
+* **[Demos & Custom Workflows](Demos-and-Custom-Workflows)**
+* **[Troubleshooting & FAQ](Troubleshooting-and-FAQ)**
+* **[Changelog & Releases](Changelog-and-Releases)**
 
 ---
 
-**Links**
-* [Docs Site (github.io)](https://thippeswammy.github.io/AutoSegmentor/)
+### Live Showcase & Links
+
+* **[▶ Live 1080p Demos (github.io)](https://thippeswammy.github.io/AutoSegmentor/)**
 * [GitHub Repository](https://github.com/thippeswammy/AutoSegmentor)
-* [PyPI Package](https://pypi.org/project/autosegmentor/)
-* [Changelog](https://github.com/thippeswammy/AutoSegmentor/blob/master/CHANGELOG.md)
+* [PyPI (`autosegmentor`)](https://pypi.org/project/autosegmentor/)
+* [Issues & Discussions](https://github.com/thippeswammy/AutoSegmentor/issues)
