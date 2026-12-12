@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "repo": "AutoSegmentor",
+  "updatedAt": "2026-12-12T15:32:04Z",
+  "items": [
+    {
+      "type": "video",
+      "url": "https://thippeswammy.github.io/AutoSegmentor/media/AutoSegmenterRoad.mp4",
+      "poster": "road_poster.webp",
+      "title": "Road Traffic: SAM2 Mask Propagation & Multi-Class YOLO Export",
+      "width": 1920,
+      "height": 1080,
+      "duration": 36.8,
+      "hasAudio": false
+    },
+    {
+      "type": "video",
+      "url": "https://thippeswammy.github.io/AutoSegmentor/media/AutoSegmenterCat.mp4",
+      "poster": "cat_poster.webp",
+      "title": "SAM2 + CoTracker3 Keypoint Pose Tracking Studio Demo",
+      "width": 1920,
+      "height": 1080,
+      "duration": 51.0,
+      "hasAudio": false
+    }
+  ]
+}
